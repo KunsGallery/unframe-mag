@@ -1,0 +1,79 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { checkAdmin, claimDailyUsage, loadPublishedArticle } from "../lib/carouselAccess.js";
+import { DEFAULT_MODEL, buildArticleBrief, buildGenerateRequest, buildRewriteRequest, runCarouselAi } from "../lib/carouselAi.js";
+import { CAROUSEL_LIMITS, extractArticleImages, normalizeSlide } from "../../src/lib/carouselModel.js";
+
+const MAX_BODY = 64 * 1024;
+const AI_ERRORS = new Set(["ai-refused", "ai-truncated", "ai-bad-output"]);
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+function parseBody(text) {
+  let body;
+  try { body = JSON.parse(text); } catch { return null; }
+  if (!body || typeof body !== "object" || !/^\d{1,6}$/.test(String(body.editionNo || ""))) return null;
+  if (body.action === "generate") return { action: "generate", editionNo: String(body.editionNo) };
+  if (body.action !== "rewriteSlide") return null;
+  const { slides, index } = body;
+  if (!Array.isArray(slides) || slides.length < 1 || slides.length > CAROUSEL_LIMITS.maxSlides) return null;
+  if (!Number.isInteger(index) || index < 0 || index >= slides.length) return null;
+  return { action: "rewriteSlide", editionNo: String(body.editionNo), slides, index, note: typeof body.note === "string" ? body.note : "" };
+}
+
+const defaultDeps = {
+  env: process.env,
+  checkAdmin,
+  loadPublishedArticle,
+  claimDailyUsage,
+  createClient: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 120_000, maxRetries: 1 }) : null),
+};
+
+// Admin-only: plans an Instagram carousel for a published article, or rewrites one slide of it.
+export function createHandler(deps = defaultDeps) {
+  return async function handler(request) {
+    if (request.method !== "POST") return new Response(null, { status: 405 });
+    if (request.headers.get("origin") !== new URL(request.url).origin) return new Response(null, { status: 403 });
+    const text = await request.text();
+    if (text.length > MAX_BODY) return new Response(null, { status: 413 });
+    const input = parseBody(text);
+    if (!input) return json(400, { error: "invalid-request" });
+
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    if (!token) return json(401, { error: "unauthorized" });
+
+    try {
+      const access = await deps.checkAdmin(token, input.editionNo);
+      if (access !== "ok") return json(access === "forbidden" ? 403 : 401, { error: access });
+
+      const article = await deps.loadPublishedArticle(input.editionNo);
+      if (!article) return json(404, { error: "article-not-found" });
+
+      const limit = Math.max(1, Number(deps.env.CAROUSEL_AI_DAILY_LIMIT) || 40);
+      const usage = await deps.claimDailyUsage(token, { limit });
+      if (!usage.ok) return json(429, { error: "daily-limit", limit });
+
+      const model = deps.env.CAROUSEL_AI_MODEL || DEFAULT_MODEL;
+      const client = deps.createClient(deps.env);
+      const brief = buildArticleBrief(article);
+      const imageCount = extractArticleImages(article.contentHTML).length;
+
+      if (input.action === "generate") {
+        const out = await runCarouselAi(client, buildGenerateRequest(brief, { model }), { kind: "generate", brief, imageCount });
+        return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
+      }
+
+      const slides = input.slides.map((slide) => normalizeSlide(slide, { imageCount }));
+      const target = slides[input.index];
+      const out = await runCarouselAi(client, buildRewriteRequest(brief, { slides, index: input.index, note: input.note }, { model }), { kind: "rewrite", brief, imageCount, target });
+      return json(200, { result: { slide: { ...out.result.slide, id: target.id } }, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
+    } catch (error) {
+      if (AI_ERRORS.has(error?.message)) return json(502, { error: error.message });
+      // Never log tokens or keys: only the error class and status.
+      console.error("[instagram-carousel]", error?.name || "Error", error?.status || error?.message?.slice(0, 40));
+      return json(502, { error: "ai-failed" });
+    }
+  };
+}
+
+export default createHandler();
+
+export const config = { path: "/api/instagram-carousel" };

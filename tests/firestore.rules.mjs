@@ -214,3 +214,18 @@ test("poll votes and daily stats accept only their own fields", async () => {
   await assertFails(setDoc(day, { views: increment(1), note: "extra" }, { merge: true }));
   await assertSucceeds(setDoc(day, { views: increment(1), updatedAt: serverTimestamp(), bucket: "evening", weekend: true }, { merge: true }));
 });
+
+test("instagram carousels and AI usage are admin-only", async () => {
+  const admin = user("admin", "gallerykuns@gmail.com");
+  const carousel = { editionNo: "006", slides: [{ id: "a", layout: "cover", heading: "h", body: "b", imageIndex: -1 }], caption: "c", hashtags: ["a"] };
+  await assertSucceeds(getDoc(doc(admin, "instagramCarousels", "missing")));
+  await assertSucceeds(setDoc(doc(admin, "instagramCarousels", "006"), carousel));
+  await assertSucceeds(getDoc(doc(admin, "instagramCarousels", "006")));
+  await assertSucceeds(setDoc(doc(admin, "carouselAiUsage", "2026-12-16"), { count: 1 }));
+  for (const db of [user("editor"), user("reader"), user("fake-admin", "gallerykuns@gmail.com", false), environment.unauthenticatedContext().firestore()]) {
+    await assertFails(getDoc(doc(db, "instagramCarousels", "006")));
+    await assertFails(setDoc(doc(db, "instagramCarousels", "006"), carousel));
+    await assertFails(getDoc(doc(db, "carouselAiUsage", "2026-12-16")));
+    await assertFails(setDoc(doc(db, "carouselAiUsage", "2026-12-16"), { count: 0 }));
+  }
+});

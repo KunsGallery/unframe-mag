@@ -203,6 +203,19 @@ service cloud.firestore {
     }
 
     /* ---------------------------
+       INSTAGRAM CAROUSELS (admin tool)
+       The carousel AI function reads instagramCarousels with the caller's token
+       to prove admin access, and counts AI calls in carouselAiUsage.
+    --------------------------- */
+    match /instagramCarousels/{editionNo} {
+      allow read, write: if isAdmin();
+    }
+
+    match /carouselAiUsage/{dayId} {
+      allow read, write: if isAdmin();
+    }
+
+    /* ---------------------------
        CONFIG
     --------------------------- */
     match /config/{docId} {
