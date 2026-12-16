@@ -27,6 +27,7 @@ import { isAdminEmail } from "./constants/admin";
 
 // Pages
 const HomePage = lazy(() => import("./Pages/HomePage"));
+const ExhibitionEdition = lazy(() => import("./Pages/ExhibitionEdition"));
 const AboutPage = lazy(() => import("./Pages/AboutPage"));
 const EditorPage = lazy(() => import("./Pages/EditorPage"));
 const MyPage = lazy(() => import("./Pages/MyPage"));
@@ -85,13 +86,13 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
 
         <div className="hidden lg:flex items-center gap-8 text-[13px] font-medium tracking-normal text-zinc-500">
           <Link
-            to="/"
-            aria-current={location.pathname === "/" ? "page" : undefined}
+            to={{ pathname: "/", hash: "#archive", search: location.pathname === "/" ? location.search : "" }}
+            aria-current={location.pathname === "/" && location.hash === "#archive" ? "location" : undefined}
             className={`hover:text-[#004aad] relative group ${
               location.pathname === "/" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            Archive
+            아카이브
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -106,7 +107,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
               location.pathname === "/about" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            About
+            소개
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/about" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -121,7 +122,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
               location.pathname === "/mylibrary" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            My U#
+            내 서재
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/mylibrary" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -204,8 +205,8 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
             document.querySelector('[aria-controls="mobile-navigation"]')?.focus();
           }
         }}>
-          {[{ to: "/", label: "Archive" }, { to: "/about", label: "About" }, { to: "/mylibrary", label: "My U#" }, ...(canWrite ? [{ to: "/write", label: "글쓰기" }] : []), ...(isAdmin ? [{ to: "/admin", label: "관리" }] : [])].map((item) => (
-            <Link key={item.to} to={item.to} className="flex items-center min-h-11 text-sm font-bold" aria-current={location.pathname === item.to ? "page" : undefined} onClick={() => setOpenPath(null)}>{item.label}</Link>
+          {[{ to: "/#archive", label: "아카이브" }, { to: "/about", label: "소개" }, { to: "/mylibrary", label: "내 서재" }, ...(canWrite ? [{ to: "/write", label: "글쓰기" }] : []), ...(isAdmin ? [{ to: "/admin", label: "관리" }] : [])].map((item) => (
+            <Link key={item.to} to={item.to} className="flex items-center min-h-11 text-sm font-bold" aria-current={location.pathname === item.to ? "page" : item.to === "/#archive" && location.pathname === "/" && location.hash === "#archive" ? "location" : undefined} onClick={() => setOpenPath(null)}>{item.label}</Link>
           ))}
         </div>
       )}
@@ -577,9 +578,11 @@ function AppShell() {
                     user={user}
                     authLoading={authLoading}
                     onToast={onToast}
+                    onLogin={handleLogin}
                   />
                 }
               />
+              <Route path="/exhibition/:slug" element={<ExhibitionEdition />} />
               <Route
                 path="/article/:id"
                 element={<ViewPage isDarkMode={isDarkMode} user={user} onLogin={handleLogin} onToast={onToast} />}

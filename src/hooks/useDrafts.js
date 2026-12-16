@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { DEFAULT_ARTICLE_CATEGORY } from "../constants/categories";
 import { runPublicationTransaction } from "../lib/publicationTransaction.js";
+import { editionMetadata } from "../lib/exhibitionEditions.js";
 import { buildArticleSummary } from "../lib/articleSummary.js";
 import { normalizeRelatedEditionNos } from "../lib/relatedArticles.js";
 import { normalizeTags } from "../lib/articleTags.js";
@@ -24,7 +25,8 @@ import { activeRecoveryDocument, browserRecoveryStorage, draftSnapshot, nextEdit
 const AUTOSAVE_DELAY_MS = 30000;
 
 // Related articles, the lead text, tags and title typography travel with the article but stay out
-// of history and local recovery snapshots.
+// of history and local recovery snapshots. Exhibition metadata joins local recovery,
+// but the server history snapshots keep their original allowed schema.
 function articlePayload(meta, contentHTML) {
   return {
     ...draftSnapshot(meta, contentHTML),
@@ -32,6 +34,7 @@ function articlePayload(meta, contentHTML) {
     tags: normalizeTags(meta?.tags),
     relatedEditionNos: normalizeRelatedEditionNos(meta?.relatedEditionNos),
     headingStyle: normalizeHeadingStyle(meta?.headingStyle),
+    ...editionMetadata(meta),
   };
 }
 
@@ -155,7 +158,7 @@ export function useDrafts({
 
   const captureRecovery = useCallback((meta) => {
     if (!dirtyRef.current || !editor || editor.isDestroyed || recoveryRef.current || !canWrite) return;
-    const record = writeRecovery(storage, keyRef.current, draftSnapshot(meta, editor.getHTML()));
+    const record = writeRecovery(storage, keyRef.current, { ...draftSnapshot(meta, editor.getHTML()), ...editionMetadata(meta) });
     const remembered = documentId || !draftIdRef.current || activeRecoveryDocument(storage, userId, draftIdRef.current);
     setRecoveryError(!record || (!remembered && !!draftIdRef.current));
     return record;
@@ -306,6 +309,9 @@ export function useDrafts({
         setters.setExcerpt?.(data.excerpt || "");
         setters.setTags?.(normalizeTags(data.tags));
         setters.setHeadingStyle?.(normalizeHeadingStyle(data.headingStyle));
+        const grouping = editionMetadata(data);
+        setters.setExhibitionTitle?.(grouping.exhibitionTitle);
+        setters.setExhibitionArtist?.(grouping.exhibitionArtist);
         editTokenRef.current = { base: data.editToken ?? null, own: new Set(), force: false };
         setConflict(null);
         setIsDirty(false);
@@ -346,6 +352,8 @@ export function useDrafts({
       setters.setExcerpt?.("");
       setters.setTags?.([]);
       setters.setHeadingStyle?.({});
+      setters.setExhibitionTitle?.("");
+      setters.setExhibitionArtist?.("");
       editTokenRef.current = { base: null, own: new Set(), force: false };
       setConflict(null);
       editor?.commands?.setContent("", { emitUpdate: false });
@@ -374,6 +382,8 @@ export function useDrafts({
     for (const name of ["title", "subtitle", "category", "cover", "coverMedium"]) {
       setters[`set${name[0].toUpperCase()}${name.slice(1)}`](snapshot[name]);
     }
+    if (typeof snapshot.exhibitionTitle === 'string') setters.setExhibitionTitle?.(editionMetadata(snapshot).exhibitionTitle);
+    if (typeof snapshot.exhibitionArtist === 'string') setters.setExhibitionArtist?.(editionMetadata(snapshot).exhibitionArtist);
     recoveryRef.current = null;
     setRecovery(null);
     // Restoring is local only. Explicit Save/Publish opts back into server writes.

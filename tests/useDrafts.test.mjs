@@ -183,7 +183,11 @@ async function harness({ overrides = {}, server = backend(), storage = memorySto
   await summaryModule.link((specifier) => specifier.includes('relatedArticles') ? relatedModule
     : specifier.includes('articleTags') ? tagsModule : readingMetaModule);
   await summaryModule.evaluate();
+  const editionsModule = new SourceTextModule(await readFile(new URL("../src/lib/exhibitionEditions.js", import.meta.url), "utf8"), { context });
+  await editionsModule.link(() => {});
+  await editionsModule.evaluate();
   await module.link((specifier) => {
+    if (specifier.includes('exhibitionEditions')) return editionsModule;
     if (specifier.includes('articleSummary')) return summaryModule;
     if (specifier.includes('relatedArticles')) return relatedModule;
     if (specifier.includes('articleTags')) return tagsModule;
@@ -213,7 +217,7 @@ async function harness({ overrides = {}, server = backend(), storage = memorySto
     return api;
   };
   const applied = {};
-  const setters = Object.fromEntries(['Title', 'Subtitle', 'Category', 'Cover', 'CoverMedium', 'RelatedEditionNos', 'Excerpt', 'Tags', 'HeadingStyle'].map((key) => [
+  const setters = Object.fromEntries(['Title', 'Subtitle', 'Category', 'Cover', 'CoverMedium', 'RelatedEditionNos', 'Excerpt', 'Tags', 'HeadingStyle', 'ExhibitionTitle', 'ExhibitionArtist'].map((key) => [
     'set' + key, (value) => { applied[key] = value; },
   ]));
   render();
@@ -1041,4 +1045,24 @@ test('live listener tokens flag only writes made elsewhere', async () => {
   assert.equal(h.render().conflict, null);
   h.render().noteRemoteEditToken('shared', 'someone-else');
   assert.equal(h.render().conflict.source, 'remote');
+});
+
+test('editor grouping is saved and restored but not added to the restricted summary or history schema', async () => {
+  const server = backend({ 'counters/articles': { lastIndex: 3, articleId: 'legacy' } });
+  const h = await harness({ server });
+  const input = { ...meta, title: 'Edition', exhibitionTitle: '  한   전시 ', exhibitionArtist: '  작가 A  ' };
+  assert.equal(await h.render().publish(input), true);
+  const id = h.render().draftId;
+  assert.equal(server.data.get(`articles/${id}`).exhibitionTitle, '한 전시');
+  assert.equal(server.data.get(`articles/${id}`).exhibitionArtist, '작가 A');
+  assert.equal(server.data.get(`articleSummaries/${id}`).exhibitionArtist, undefined);
+  const reader = await harness({ server });
+  assert.equal(await reader.render().loadDraft(id, reader.setters), true);
+  assert.equal(reader.applied.ExhibitionTitle, '한 전시');
+  assert.equal(reader.applied.ExhibitionArtist, '작가 A');
+  reader.render().startNewDraft(reader.setters);
+  assert.equal(reader.applied.ExhibitionArtist, '');
+  assert.equal(reader.applied.ExhibitionTitle, '');
+  h.unmount();
+  reader.unmount();
 });

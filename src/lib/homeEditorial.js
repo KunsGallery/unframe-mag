@@ -19,14 +19,10 @@ export function buildHomeSelection(articles, config = {}) {
     byId.get(String(config?.heroEditionNo)),
     ...recommended,
   ]);
-  const picks = recommended
-    .filter((article) => article !== ordered[0])
-    .slice(0, 2);
-  return {
-    covers: ordered.slice(0, 3),
-    picks: picks.length ? picks : ordered.slice(0, 1),
-    reading: recommended.slice(0, 4),
-  };
+  // Feature each edition once above the archive.
+  const covers = ordered.slice(0, 3);
+  const remaining = recommended.filter((article) => !covers.includes(article));
+  return { covers, picks: remaining.slice(0, 2), reading: remaining.slice(2, 6) };
 }
 
 function searchFields(article) {
@@ -37,6 +33,8 @@ function searchFields(article) {
       article.excerpt,
       article.author,
       article.category,
+      article.exhibitionTitle,
+      article.exhibitionArtist,
       ...(Array.isArray(article.tags) ? article.tags : []),
     ].join(" "),
   );

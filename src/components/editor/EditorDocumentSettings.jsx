@@ -28,6 +28,10 @@ export default function EditorDocumentSettings({
   coverProgress,
   toast,
   db,
+  exhibitionTitle,
+  setExhibitionTitle,
+  exhibitionArtist,
+  setExhibitionArtist,
   relatedEditionNos,
   setRelatedEditionNos,
   selfEditionNo,
@@ -36,6 +40,21 @@ export default function EditorDocumentSettings({
     <section className="uf-document-settings">
       <h2>글 설정</h2>
       <label>카테고리<select value={category} disabled={editingDisabled} onChange={(event) => { setCategory(event.target.value); setDraftDirty(true); }}>{ARTICLE_CATEGORIES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+      <label>연결할 전시
+        <input maxLength={120} value={exhibitionTitle} list="uf-exhibition-names" disabled={editingDisabled}
+          aria-describedby="uf-exhibition-hint" placeholder="전시 제목을 입력하거나 선택하세요"
+          onChange={(event) => { setExhibitionTitle(event.target.value); setDraftDirty(true); }} />
+      </label>
+      <datalist id="uf-exhibition-names">
+        <option value="All I Want For Christmas Is Art" />
+        <option value="OBLIQUE" />
+      </datalist>
+      <label>전시 참여 작가
+        <input maxLength={80} value={exhibitionArtist} disabled={editingDisabled}
+          aria-describedby="uf-exhibition-hint" placeholder="전시 전체를 다루는 글이면 비워두세요"
+          onChange={(event) => { setExhibitionArtist(event.target.value); setDraftDirty(true); }} />
+      </label>
+      <p id="uf-exhibition-hint" className="uf-field-hint">같은 전시는 같은 제목으로 입력해 주세요. 동명의 다른 전시는 연도를 제목에 넣어 구분합니다. 이 항목은 글의 저자나 유형을 바꾸지 않습니다.</p>
       <label>대표 이미지{(coverMedium || cover) && <img src={coverMedium || cover} alt="대표 이미지" />}</label>
       <UploadButton label="대표 이미지 업로드" title="대표 이미지 업로드" uploading={coverUploading} progress={coverProgress} disabled={editingDisabled} onPickFile={async (file) => {
         try { const result = await uploadCover(file, { variant: "cover" }); setCover(result.url); setCoverMedium(result.coverMedium || result.url); setDraftDirty(true); }

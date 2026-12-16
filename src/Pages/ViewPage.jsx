@@ -1,4 +1,7 @@
 import "../styles/article-runtime.css";
+import { exhibitionOf, exhibitionPath } from "../lib/exhibitionEditions";
+import { rememberArticle } from "../lib/recentArticle";
+import "../styles/edition.css";
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
@@ -168,7 +171,8 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     ],
     editorProps: {
       attributes: {
-        class: "ProseMirror uf-prose uf-view max-w-none focus:outline-none min-h-[500px]",
+        class: "ProseMirror uf-prose uf-view max-w-none focus:outline-none",
+        role: "document",
       },
     },
   });
@@ -179,6 +183,11 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     editor,
   });
   const [articleAuthorProfile, setArticleAuthorProfile] = useState(null);
+  const linkedExhibition = exhibitionOf(article);
+  useEffect(() => {
+    if (!article || article.status !== 'published') return;
+    rememberArticle(article);
+  }, [article]);
 
   const { progress, scrollToProgress } = useScrollProgress();
   const relations = useArticleRelations(article);
@@ -582,7 +591,8 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         </div>
       )}
 
-      <main className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
+      <article className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
+        {linkedExhibition && <p className="uf-reader-edition"><Link to={exhibitionPath(linkedExhibition.slug)}>전시별 목차 · {linkedExhibition.title} ↗</Link></p>}
         <ParentArticleLink parent={relations.parent} />
         <ArticleBody ref={bodyRef} article={article} editor={editor} onShareQuote={openShare} />
 
@@ -606,7 +616,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         <PrevNextCards currentArticle={article} />
 
         <ArticleNav article={article} nav={nav} />
-      </main>
+      </article>
 
       <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />
       {carouselOpen ? (

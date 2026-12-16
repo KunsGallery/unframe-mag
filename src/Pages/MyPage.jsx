@@ -1,4 +1,7 @@
 import React, { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { lastReadArticle } from "../lib/recentArticle";
+import "../styles/edition.css";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { useUserProfile } from "../hooks/useUserProfile";
@@ -28,7 +31,7 @@ import SavedArticlesSection from "../components/my/SavedArticlesSection";
 import FollowingEditorsSection from "../components/my/FollowingEditorsSection";
 import NicknameIntroModal from "../components/my/NicknameIntroModal";
 
-export default function MyPage({ isDarkMode, onToast }) {
+export default function MyPage({ isDarkMode, onToast, onLogin }) {
   const toast = (m) => (onToast ? onToast(m) : console.log(m));
   const { user, profile, loading } = useUserProfile();
   const { upload, uploading: photoUploading, progress: photoProgress } = useUploadImage();
@@ -151,16 +154,15 @@ export default function MyPage({ isDarkMode, onToast }) {
   }
 
   if (!user) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center text-center gap-3">
-        <div className="text-[var(--uf-muted)] font-black italic tracking-widest uppercase">
-          Login Required
-        </div>
-        <div className="text-sm text-[var(--uf-muted)]">
-          My#는 로그인 후 이용할 수 있어요.
-        </div>
-      </div>
-    );
+    const lastRead = lastReadArticle();
+    return <section className="uf-guest-library">
+      <p className="uf-edition-kicker">MY U#</p>
+      <h1>내 서재</h1>
+      <p>로그인하면 좋아하는 글을 모아두고 다시 찾을 수 있어요.</p>
+      {lastRead ? <div><h2>최근 읽은 글</h2><Link to={`/article/${lastRead.editionNo}`}>계속 읽기 · {lastRead.title}</Link></div>
+        : <p>아직 이 브라우저에서 읽은 글이 없어요.</p>}
+      <div className="uf-edition-media"><Link to="/#archive">아카이브 둘러보기</Link>{onLogin && <button type="button" onClick={onLogin}>Google로 로그인</button>}</div>
+    </section>;
   }
 
   return (

@@ -3,6 +3,7 @@
 // pass the same Firestore rules as a signed-out reader.
 import { getOptimizedImageUrl } from "../../src/lib/imageUrl.js";
 import { shareDescription, shareTitle } from "../../src/lib/shareMeta.js";
+import { ARTICLE_INDEX_FIELDS, cardProjection } from "../../src/lib/publicIndex.js";
 
 const PROJECT = "uarchive-8e437";
 const RUN_QUERY = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`;
@@ -14,12 +15,9 @@ const equals = (fieldPath, stringValue) => ({
 });
 
 function plain(fields = {}) {
-  return Object.fromEntries(
-    Object.entries(fields).map(([key, value]) => [
-      key,
-      value.stringValue ?? value.timestampValue ?? value.integerValue ?? null,
-    ]),
-  );
+  const unwrap = (value) => value.stringValue ?? value.timestampValue ?? value.integerValue
+    ?? value.arrayValue?.values?.map(unwrap) ?? null;
+  return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, unwrap(value)]));
 }
 
 async function runQuery(structuredQuery, timeoutMs) {
@@ -62,6 +60,24 @@ export async function listRecentArticles({ count = 30, timeoutMs = 8000 } = {}) 
     orderBy: [{ field: { fieldPath: "sortIndex" }, direction: "DESCENDING" }],
     limit: count,
   }, timeoutMs);
+}
+
+// A field mask keeps article bodies and contact fields off the archive wire.
+export async function listArticleIndex({ timeoutMs = 6500 } = {}) {
+  const [articles, summaries] = await Promise.all([
+    runQuery({
+      from: [{ collectionId: "articles" }],
+      select: { fields: ["status", ...ARTICLE_INDEX_FIELDS].map((fieldPath) => ({ fieldPath })) },
+      where: equals("status", "published"),
+      orderBy: [{ field: { fieldPath: "sortIndex" }, direction: "DESCENDING" }],
+    }, timeoutMs),
+    runQuery({
+      from: [{ collectionId: "articleSummaries" }],
+      select: { fields: ["editionNo", "readMinutes"].map((fieldPath) => ({ fieldPath })) },
+    }, 2500).catch(() => []),
+  ]);
+  const minutes = new Map(summaries.map(({ editionNo, readMinutes }) => [editionNo, readMinutes]));
+  return articles.filter((article) => article.status === "published").map((article) => cardProjection({ ...article, readMinutes: article.readMinutes ?? minutes.get(article.editionNo) })).filter(Boolean);
 }
 
 export function articleUrl(editionNo) {

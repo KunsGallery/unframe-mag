@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -15,21 +15,15 @@ import {
   limit,
   orderBy,
   query,
-  where,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
-// Article documents contain the live likes and views used by archive sorting.
-async function loadHomeArticles() {
-  const published = query(collection(db, "articles"), where("status", "==", "published"));
-  const snap = await getDocs(query(published, orderBy("sortIndex", "desc")));
-  return snap.docs.map((entry) => ({ docId: entry.id, ...entry.data() }));
-}
 import { useHomeConfig } from "../hooks/useHomeConfig";
 import { useNetworkConfig } from "../hooks/useNetworkConfig";
 import { usePopularRollup } from "../hooks/usePopularRollup";
 import { ARCHIVE_CATEGORIES } from "../constants/categories";
-import { estimateReadMinutes } from "../lib/readingMeta";
+import usePublicArticleIndex from "../hooks/usePublicArticleIndex";
+import { exhibitionOf, exhibitionPath, groupExhibitions } from "../lib/exhibitionEditions";
 import { getCoverImageUrl, getImageSrcSet } from "../lib/imageUrl";
 import {
   buildHomeSelection,
@@ -59,32 +53,26 @@ function ArticleImage({
       decoding="async"
       onError={() => setFailedSource(src)}
     />
-  ) : (
-    <div
-      className="home-image-placeholder"
-      role="img"
-      aria-label={`${article.title || "기사"} 표지 이미지 없음`}
-    >
-      U#
-    </div>
-  );
+  ) : <div className="home-image-placeholder" aria-hidden="true">U# · {article.editionNo}</div>;
 }
 
 function ArticleMeta({ article }) {
   return (
     <div className="home-meta">
       <span>{article.category}</span>
-      <span>{estimateReadMinutes(article, { min: 2 })}분 읽기</span>
+      {article.readMinutes > 0 && <span>{article.readMinutes}분 읽기</span>}
     </div>
   );
 }
 
 function Story({ article }) {
+  const covered = Boolean(getCoverImageUrl(article, { width: 800 }));
   return (
-    <article className="home-story">
-      <Link to={articlePath(article)} className="home-story-image">
+    <article className={`home-story ${covered ? "" : "home-story--text"}`}>
+      {covered && <Link to={articlePath(article)} className="home-story-image" aria-label={article.title}>
         <ArticleImage article={article} />
-      </Link>
+      </Link>}
+      {!covered && <div className="home-text-edition" aria-hidden="true">U# / {article.editionNo}</div>}
       <ArticleMeta article={article} />
       <h3>
         <Link to={articlePath(article)}>{article.title}</Link>
@@ -158,7 +146,7 @@ function CoverStage({ stories }) {
       }}
     >
       <div className="home-cover-grid" key={current.editionNo}>
-        <Link className="home-cover-image" to={articlePath(current)}>
+        <Link className="home-cover-image" to={articlePath(current)} aria-label={current.title}>
           <ArticleImage
             article={current}
             priority
@@ -321,10 +309,17 @@ function ReaderBoard() {
 }
 
 export default function HomePage({ isDarkMode, onToast }) {
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [attempt, setAttempt] = useState(0);
+  const { articles, loading, error, retry } = usePublicArticleIndex();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#archive' || loading || error) return;
+    const task = requestAnimationFrame(() => {
+      const target = document.getElementById('archive');
+      target?.scrollIntoView({ block: 'start' });
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(task);
+  }, [hash, loading, error]);
   // The archive filter lives in the URL so a search can be shared and survives Back.
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedCategory = searchParams.get("category");
@@ -332,6 +327,10 @@ export default function HomePage({ isDarkMode, onToast }) {
     ? requestedCategory
     : "All";
   const search = searchParams.get("q") || "";
+  const exhibitions = useMemo(() => groupExhibitions(articles), [articles]);
+  const exhibition = searchParams.get('exhibition') || '';
+  const currentExhibition = exhibitions[0];
+  const scope = useMemo(() => exhibition ? articles.filter((article) => exhibitionOf(article)?.slug === exhibition) : articles, [articles, exhibition]);
   const sort = ["recommended", "likes", "views", "oldest"].includes(searchParams.get("sort"))
     ? searchParams.get("sort") : "latest";
   const updateArchive = (changes) =>
@@ -353,50 +352,14 @@ export default function HomePage({ isDarkMode, onToast }) {
   const { config: network } = useNetworkConfig();
   const likes = usePopularRollup({ mode: period, sortBy: "likes", top: 5 });
   const views = usePopularRollup({ mode: period, sortBy: "views", top: 5 });
-  useEffect(() => {
-    let alive = true;
-    loadHomeArticles()
-      .then((items) => {
-        if (alive) setArticles(items);
-      })
-      .catch(() => {
-        if (alive)
-          setError("아카이브를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [attempt]);
-  useEffect(() => {
-    if (error) onToast?.(error);
-  }, [error, onToast]);
   const { covers, picks, reading } = useMemo(
     () => buildHomeSelection(articles, config),
     [articles, config],
   );
   const filtered = useMemo(
-    () => sortHomeArchive(filterHomeArchive(articles, category, search), sort, config?.editorPicks),
-    [articles, category, search, sort, config?.editorPicks],
+    () => sortHomeArchive(filterHomeArchive(scope, category, search), sort, config?.editorPicks),
+    [scope, category, search, sort, config?.editorPicks],
   );
-  const themeStories = useMemo(() => {
-    const selected = (network.featuredEditionNos || [])
-      .map((id) =>
-        articles.find((article) => String(article.editionNo) === String(id)),
-      )
-      .filter(Boolean);
-    return (
-      selected.length
-        ? [
-            ...new Map(
-              selected.map((article) => [article.editionNo, article]),
-            ).values(),
-          ]
-        : reading
-    ).slice(0, 2);
-  }, [articles, network.featuredEditionNos, reading]);
   const links = network.links || {};
   const projects = [
     { key: "playlist", title: "UP", copy: "전시를 듣는 또 하나의 방식" },
@@ -417,17 +380,8 @@ export default function HomePage({ isDarkMode, onToast }) {
   if (error)
     return (
       <div className="home-status" role="alert">
-        <p>{error}</p>
-        <button
-          type="button"
-          onClick={() => {
-            setLoading(true);
-            setError("");
-            setAttempt((value) => value + 1);
-          }}
-        >
-          다시 시도
-        </button>
+        <p>아카이브를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        <button type="button" onClick={() => { retry(); onToast?.('아카이브를 다시 불러옵니다.'); }}>다시 시도</button>
       </div>
     );
   if (!articles.length)
@@ -449,7 +403,15 @@ export default function HomePage({ isDarkMode, onToast }) {
         </a>
       </div>
       <CoverStage stories={covers} />
-      <section
+      {currentExhibition && <section className="home-edition-spotlight home-container" aria-labelledby="current-edition">
+        <div>
+          <p className="home-kicker">전시를 읽는 순서</p>
+          <h2 id="current-edition">{currentExhibition.title}</h2>
+          <p>{currentExhibition.artists.size ? `작가 ${currentExhibition.artists.size}명 · ` : ''}글 {currentExhibition.articles.length}편</p>
+        </div>
+        <Link className="home-text-link" to={exhibitionPath(currentExhibition.slug)}>전시별 목차 읽기 <ArrowUpRight size={16} aria-hidden="true" /></Link>
+      </section>}
+      {(picks.length > 0 || reading.length > 0) && <section
         className="home-section home-container"
         aria-labelledby="home-picks"
       >
@@ -468,7 +430,7 @@ export default function HomePage({ isDarkMode, onToast }) {
               <Story key={article.editionNo} article={article} />
             ))}
           </div>
-          <aside className="home-reading">
+          {!!reading.length && <aside className="home-reading">
             <h3>처음이라면, 이 글부터</h3>
             <p className="home-small">에디터가 제안하는 읽기 순서</p>
             <ol>
@@ -485,9 +447,9 @@ export default function HomePage({ isDarkMode, onToast }) {
                 </li>
               ))}
             </ol>
-          </aside>
+          </aside>}
         </div>
-      </section>
+      </section>}
       <section
         className="home-letter home-container"
         aria-labelledby="home-letter"
@@ -515,49 +477,6 @@ export default function HomePage({ isDarkMode, onToast }) {
           </Link>
         </div>
       </section>
-      {themeStories.length > 0 && (
-        <section
-          className="home-section home-container"
-          aria-labelledby="home-topic"
-        >
-          <div className="home-section-heading">
-            <div>
-              <p className="home-kicker">READING NOTES</p>
-              <h2 id="home-topic">다른 이야기, 이어지는 시선</h2>
-            </div>
-          </div>
-          <div className="home-topic-grid">
-            <div className="home-topic-intro">
-              <h3>
-                하나의 전시가
-                <br />
-                남기는 여러 질문.
-              </h3>
-              <p>
-                작품을 바라보는 일에서 창작을 이어가는 마음까지. 서로 다른 글을
-                오가며 나만의 연결을 찾아보세요.
-              </p>
-              <a className="home-text-link" href="#archive">
-                다른 주제 찾아보기 <ArrowRight size={16} />
-              </a>
-            </div>
-            <div className="home-topic-stories">
-              {themeStories.map((article) => (
-                <article key={article.editionNo}>
-                  <ArticleMeta article={article} />
-                  <h3>
-                    <Link to={articlePath(article)}>{article.title}</Link>
-                  </h3>
-                  <p>{article.excerpt || article.subtitle}</p>
-                  <Link to={articlePath(article)} className="home-text-link">
-                    이어서 읽기 <ArrowUpRight size={16} />
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
       {projects.length > 0 && (
         <section
           className="home-project-strip home-container"
@@ -579,26 +498,31 @@ export default function HomePage({ isDarkMode, onToast }) {
         </section>
       )}
       <section
-        id="archive"
+        id="archive" tabIndex={-1}
         className="home-section home-container home-archive"
         aria-labelledby="home-archive-title"
       >
         <aside className="home-archive-aside">
           <p className="home-kicker">ARCHIVE</p>
-          <h2 id="home-archive-title">
-            Gate to <br />
-            Letters
-          </h2>
-          <div className="home-categories" aria-label="아카이브 카테고리">
-            {ARCHIVE_CATEGORIES.map((item) => (
+          <h2 id="home-archive-title">글 아카이브</h2>
+          {!!exhibitions.length && <label className="home-exhibition-filter">
+            전시
+            <select value={exhibition} onChange={(event) => updateArchive({ exhibition: event.target.value, category: "All" })}>
+              <option value="">전체 전시·프로젝트</option>
+              {exhibitions.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
+            </select>
+          </label>}
+          <div className="home-categories" role="group" aria-label="글 유형">
+            <p className="home-kicker">글 유형</p>
+            {ARCHIVE_CATEGORIES.filter((item) => item.key === 'All' || item.key === category || scope.some((article) => article.category === item.key)).map((item) => (
               <button
                 key={item.key}
                 type="button"
                 aria-pressed={category === item.key}
                 onClick={() => setCategory(item.key)}
               >
-                <span>{item.key === "All" ? "전체 아카이브" : item.label}</span>
-                <span>{item.key === "All" ? articles.length : articles.filter((article) => article.category === item.key).length}</span>
+                <span>{item.key === "All" ? "모든 글 유형" : item.label}</span>
+                <span>{item.key === "All" ? scope.length : scope.filter((article) => article.category === item.key).length}</span>
               </button>
             ))}
           </div>
@@ -611,7 +535,7 @@ export default function HomePage({ isDarkMode, onToast }) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="제목, 작가, 초성(ㅅㄹ)으로 찾아보기"
+              placeholder="제목, 전시, 작가, 에디션 번호, 초성"
             />
           </label>
           <div className="home-archive-toolbar">
@@ -638,7 +562,7 @@ export default function HomePage({ isDarkMode, onToast }) {
               <p>조건에 맞는 이야기가 아직 없어요.</p>
               <button
                 type="button"
-                onClick={() => updateArchive({ category: "All", q: "" })}
+                onClick={() => updateArchive({ category: "All", q: "", exhibition: "" })}
               >
                 전체 글 보기
               </button>

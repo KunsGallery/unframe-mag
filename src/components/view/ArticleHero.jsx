@@ -20,7 +20,7 @@ export default function ArticleHero({
   const heroCaption = article.title || article.subtitle || "";
 
   return (
-    <section className="relative h-[85vh] flex items-center justify-center overflow-hidden">
+    <header className={`uf-reader-hero relative flex items-center justify-center overflow-hidden ${heroSrc ? "uf-reader-hero--image" : "uf-reader-hero--text"}`}>
       <div className="absolute inset-0 z-0 scale-105">
         {heroSrc ? (
           <img
@@ -62,7 +62,7 @@ export default function ArticleHero({
           </p>
         ) : null}
 
-        <div className="mt-12 flex items-center justify-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-bold tracking-widest text-zinc-400 uppercase italic flex-wrap">
+        <div className="mt-12 flex items-center justify-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-bold tracking-widest text-zinc-600 dark:text-zinc-300 uppercase italic flex-wrap">
           <span>By {authorName || article.author || "Kim Jae Woo"}</span>
           <div className="w-1 h-1 bg-zinc-300 rounded-full" />
           <span>Archive No.{article.editionNo}</span>
@@ -80,6 +80,6 @@ export default function ArticleHero({
           </button>
         ) : null}
       </div>
-    </section>
+    </header>
   );
 }

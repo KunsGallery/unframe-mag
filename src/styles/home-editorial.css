@@ -748,3 +748,21 @@
     scroll-behavior: auto !important;
   }
 }
+
+.home-editorial #archive:focus { outline: none; }
+.home-edition-spotlight {
+  margin-top: clamp(24px, 4vw, 58px); padding: 16px 0;
+  border-block: 1px solid currentColor;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px;
+}
+.home-edition-spotlight h2 { font-family: var(--uf-serif, Georgia), serif; font-size: clamp(1.28rem, 4vw, 2.6rem); line-height: 1.2; margin: 6px 0; }
+.home-edition-spotlight .home-text-link { min-height: 44px; }
+.home-exhibition-filter { display: grid; gap: 8px; margin: 22px 0 24px; font-weight: 700; }
+.home-exhibition-filter select { min-height: 44px; width: 100%; color: var(--uf-text); background: var(--uf-bg); border: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding: 4px 8px; }
+.home-story--text { align-content: start; border-top: 2px solid currentColor; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding: 16px 0 20px; }
+.home-text-edition { margin-bottom: 8px; font: 800 .75rem/1.3 ui-monospace, monospace; letter-spacing: .12em; }
+.home-story--text h3 { margin: 9px 0 8px; }
+@media (max-width: 520px) {
+  .home-edition-spotlight { align-items: flex-start; }
+  .home-categories button { min-height: 44px; }
+}

@@ -38,13 +38,13 @@ test("home selection respects configuration without duplicated or fictional stor
   );
   assert.deepEqual(
     selected.picks.map((item) => item.editionNo),
-    ["003", "006"],
+    [],
   );
-  assert.equal(selected.reading.length, 3);
+  assert.equal(selected.reading.length, 0);
 });
 test("small and empty archives produce usable selections", () => {
   assert.deepEqual(buildHomeSelection([]).covers, []);
-  assert.equal(buildHomeSelection(articles.slice(0, 1)).picks.length, 1);
+  assert.equal(buildHomeSelection(articles.slice(0, 1)).picks.length, 0);
   assert.equal(
     buildHomeSelection(articles, { heroEditionNo: "deleted" }).covers[0],
     articles[0],
@@ -93,4 +93,11 @@ test("archive search handles Korean spacing, initial consonants, editions and se
   assert.deepEqual(ids("이미지 실패"), []);
   assert.deepEqual(ids("review"), ["005", "003"]);
   assert.deepEqual(filterHomeArchive([{ editionNo: "9", title: "x", tags: ["회화"] }], "All", "회화").length, 1);
+});
+
+test("editorial tiers never repeat a card even when recommendations overlap", () => {
+  const many = [...articles, ...Array.from({ length: 9 }, (_, i) => ({ editionNo: `10${i}` }))];
+  const { covers, picks, reading } = buildHomeSelection(many, { heroEditionNo: '005', editorPicks: ['005', '003', '006'] });
+  const all = [...covers, ...picks, ...reading];
+  assert.equal(new Set(all.map((row) => row.editionNo)).size, 9);
 });
