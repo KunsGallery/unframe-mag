@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Download, Link2, Share } from "lucide-react";
-import { useCategoryNumber } from "../../hooks/useCategoryNumber";
 import { getCoverImageUrl } from "../../lib/imageUrl";
 import {
   SHARE_CARD_FORMATS,
@@ -31,7 +30,6 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   const [fontsReady, setFontsReady] = useState(false);
   const [exported, setExported] = useState({ key: "", file: null });
   const [busy, setBusy] = useState(false);
-  const categoryNumber = useCategoryNumber(article);
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
@@ -45,7 +43,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
 
   const effectiveStyle = cover.status === "none" ? "text" : style;
   const spec = SHARE_CARD_FORMATS[format];
-  const cardKey = `${format}|${effectiveStyle}|${prepareQuote(quote)}|${cover.status}|${categoryNumber.status}|${categoryNumber.value}`;
+  const cardKey = `${format}|${effectiveStyle}|${prepareQuote(quote)}|${cover.status}|${article.category || ""}|${article.editionNo ?? ""}`;
   // Only the export that matches what is on screen can be shared.
   const file = exported.key === cardKey ? exported.file : null;
 
@@ -53,7 +51,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   // inside the tap, so the file has to exist before the button is pressed.
   useEffect(() => {
     const element = canvas.current;
-    if (!element || !fontsReady || cover.status === "loading" || categoryNumber.status === "loading") return undefined;
+    if (!element || !fontsReady || cover.status === "loading") return undefined;
     let alive = true;
     element.width = spec.width;
     element.height = spec.height;
@@ -62,7 +60,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
       style: effectiveStyle,
       quote: prepareQuote(quote),
       title: article.title || "",
-      categoryNumber: categoryNumber.value,
+      editionNo: article.editionNo ?? null,
       category: article.category || "",
       image: cover.image,
     });
@@ -72,7 +70,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
         .catch(() => { if (alive) setExported({ key: cardKey, file: null, error: true }); });
     }, 200);
     return () => { alive = false; clearTimeout(timer); };
-  }, [article, cardKey, categoryNumber, cover, effectiveStyle, fontsReady, format, quote, spec]);
+  }, [article, cardKey, cover, effectiveStyle, fontsReady, format, quote, spec]);
 
   const close = () => { dialog.current?.close(); onClose(); };
 
@@ -120,7 +118,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
         <div className="uf-share-card__grid">
           <div className={preview}>
             <canvas ref={canvas} role="img" aria-label={`${spec.label} 공유 카드 미리보기`} />
-            {!fontsReady || cover.status === "loading" || categoryNumber.status === "loading" ? <span className="uf-share-card__loading">카드를 만드는 중…</span> : null}
+            {!fontsReady || cover.status === "loading" ? <span className="uf-share-card__loading">카드를 만드는 중…</span> : null}
           </div>
 
           <div className="uf-share-card__controls">

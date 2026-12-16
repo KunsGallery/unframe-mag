@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CAROUSEL_SIZE, carouselFileName, carouselMeta, drawCarouselSlide, effectiveLayout, resolveSlideImage } from '../src/lib/carouselCanvas.js';
+import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, effectiveLayout, resolveSlideImage } from '../src/lib/carouselCanvas.js';
 
 function recorder() {
   const texts = [];
@@ -68,14 +68,6 @@ test('very long text is clamped instead of overflowing', () => {
 test('carouselFileName pads', () => {
   assert.equal(carouselFileName('012', 0), 'unframe-012-carousel-01.png');
   assert.equal(carouselFileName('', 9), 'unframe-article-carousel-10.png');
-});
-
-test('carouselMeta shows the category and the article number from the article page', () => {
-  assert.equal(carouselMeta('Review', '018'), 'REVIEW  ·  NO.018');
-  assert.equal(carouselMeta('Interview', 7), 'INTERVIEW  ·  NO.7');
-  assert.equal(carouselMeta('Review', null), 'REVIEW');
-  assert.equal(carouselMeta('', '018'), 'NO.018');
-  assert.equal(carouselMeta('', ''), '');
 });
 
 test('every slide draws the category and article number in the top row', () => {

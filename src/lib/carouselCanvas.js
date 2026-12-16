@@ -1,5 +1,5 @@
 // Instagram carousel slides (1080×1350), drawn with the same type and brand rules as the share card.
-import { clampLines, drawCover, drawLines, fitText, wrapText } from './shareCard.js';
+import { articleMeta, clampLines, drawCover, drawLines, fitText, wrapText } from './shareCard.js';
 
 export const CAROUSEL_SIZE = { width: 1080, height: 1350 };
 
@@ -54,18 +54,12 @@ function flat(ctx, color) {
   ctx.fillRect(0, 0, CAROUSEL_SIZE.width, CAROUSEL_SIZE.height);
 }
 
-// Matches the article page: the category, then the article's own number ("No.018").
-export function carouselMeta(category, editionNo) {
-  const number = editionNo == null ? '' : String(editionNo).trim();
-  return [String(category || '').trim(), number ? `No.${number}` : ''].filter(Boolean).join('  ·  ').toUpperCase();
-}
-
 function brandRow(ctx, { category, editionNo, color }) {
   ctx.fillStyle = color;
   setFont(ctx, 40, 900, 'italic');
   ctx.textAlign = 'left';
   ctx.fillText('U#', MARGIN, TOP);
-  const meta = carouselMeta(category, editionNo);
+  const meta = articleMeta(category, editionNo);
   if (meta) {
     setFont(ctx, 24, 700);
     ctx.globalAlpha = 0.85;

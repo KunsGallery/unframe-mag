@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SHARE_CARD_FORMATS, clampLines, drawShareCard, fitText, loadCardImage, prepareQuote, shareCardFileName, wrapText } from '../src/lib/shareCard.js';
+import { SHARE_CARD_FORMATS, articleMeta, clampLines, drawShareCard, fitText, loadCardImage, prepareQuote, shareCardFileName, wrapText } from '../src/lib/shareCard.js';
 
 // One unit per character keeps widths predictable.
 const measure = (value) => [...value].length;
@@ -68,13 +68,21 @@ test('drawShareCard falls back to the text design without an image', () => {
   assert.equal(calls.some(([kind]) => kind === 'drawImage'), false);
 });
 
-test('share card displays the category position rather than the global edition number', () => {
+test('share card displays the category and the article number from the article page', () => {
   const { ctx, calls } = fakeContext();
-  drawShareCard(ctx, { category: 'Essay', categoryNumber: 3, editionNo: 12 });
-  assert.ok(calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY  ·  NO.3'));
+  drawShareCard(ctx, { category: 'Essay', editionNo: '012' });
+  assert.ok(calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY  ·  NO.012'));
   const fallback = fakeContext();
-  drawShareCard(fallback.ctx, { category: 'Essay', editionNo: 12 });
+  drawShareCard(fallback.ctx, { category: 'Essay' });
   assert.ok(fallback.calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY'));
+});
+
+test('articleMeta joins category and number, skipping what is missing', () => {
+  assert.equal(articleMeta('Review', '018'), 'REVIEW  ·  NO.018');
+  assert.equal(articleMeta('Interview', 7), 'INTERVIEW  ·  NO.7');
+  assert.equal(articleMeta('Review', null), 'REVIEW');
+  assert.equal(articleMeta('', '018'), 'NO.018');
+  assert.equal(articleMeta('', ''), '');
 });
 
 test('shareCardFileName names the format', () => {
