@@ -28,6 +28,7 @@ const MESSAGES = {
   unauthorized: "로그인이 만료됐어요. 다시 로그인해 주세요.",
   "article-not-found": "발행된 기사를 찾지 못했어요.",
   "ai-refused": "AI가 이 요청을 처리하지 않았어요. 문구를 직접 고쳐 주세요.",
+  "ai-timeout": "AI 응답이 1분 안에 오지 않아 멈췄어요. 다시 시도해 주세요. 자주 그러면 운영 문서의 모델 변경을 참고해 주세요.",
 };
 const FALLBACK = "AI가 응답하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 
@@ -41,7 +42,7 @@ export async function requestCarouselAi(body) {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(150_000),
+      signal: AbortSignal.timeout(70_000),
     });
   } catch {
     throw new Error(FALLBACK);

@@ -117,3 +117,16 @@ test('handler maps AI failures to 502 without leaking details', async () => {
   assert.equal(response.status, 502);
   assert.deepEqual(await response.json(), { error: 'ai-refused' });
 });
+
+test('handler turns an AI timeout into 504 ai-timeout', async () => {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk');
+  const client = { beta: { messages: { create: async () => { throw new Anthropic.APIConnectionTimeoutError(); } } } };
+  const response = await createHandler(deps({ client }).deps)(request({ action: 'generate', editionNo: '012' }));
+  assert.equal(response.status, 504);
+  assert.deepEqual(await response.json(), { error: 'ai-timeout' });
+});
+
+test('AI client waits less than the 60 s Netlify function limit', async () => {
+  const { AI_TIMEOUT_MS } = await import('../netlify/functions/instagram-carousel.mjs');
+  assert.ok(AI_TIMEOUT_MS <= 55_000);
+});

@@ -4,6 +4,8 @@ import { DEFAULT_MODEL, buildArticleBrief, buildGenerateRequest, buildRewriteReq
 import { CAROUSEL_LIMITS, extractArticleImages, normalizeSlide } from "../../src/lib/carouselModel.js";
 
 const MAX_BODY = 64 * 1024;
+// Netlify ends synchronous functions at 60 s; stop waiting first so the caller gets a clear answer.
+export const AI_TIMEOUT_MS = 55_000;
 const AI_ERRORS = new Set(["ai-refused", "ai-truncated", "ai-bad-output"]);
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -24,7 +26,7 @@ const defaultDeps = {
   checkAdmin,
   loadPublishedArticle,
   claimDailyUsage,
-  createClient: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 120_000, maxRetries: 1 }) : null),
+  createClient: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: AI_TIMEOUT_MS, maxRetries: 0 }) : null),
 };
 
 // Admin-only: plans an Instagram carousel for a published article, or rewrites one slide of it.
@@ -67,6 +69,7 @@ export function createHandler(deps = defaultDeps) {
       return json(200, { result: { slide: { ...out.result.slide, id: target.id } }, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
     } catch (error) {
       if (AI_ERRORS.has(error?.message)) return json(502, { error: error.message });
+      if (error instanceof Anthropic.APIConnectionTimeoutError) return json(504, { error: "ai-timeout" });
       // Never log tokens or keys: only the error class and status.
       console.error("[instagram-carousel]", error?.name || "Error", error?.status || error?.message?.slice(0, 40));
       return json(502, { error: "ai-failed" });
