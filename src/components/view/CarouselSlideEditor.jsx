@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { CAROUSEL_LIMITS } from "../../lib/carouselModel";
+import { CAROUSEL_LIMITS, findBaitPhrases } from "../../lib/carouselModel";
 import { getOptimizedImageUrl } from "../../lib/imageUrl";
 
 const LAYOUT_LABELS = { cover: "표지", photo: "사진", text: "글자", quote: "인용", outro: "마무리" };
@@ -22,8 +22,11 @@ export default function CarouselSlideEditor({ slide, coverUrl, images, unavailab
     ...images.map((image) => ({ value: image.index, label: `본문 ${image.index + 1}`, src: image.src })),
   ];
 
+  const bait = findBaitPhrases(`${slide.heading} ${slide.body}`);
+
   return (
     <div className="uf-carousel-editor">
+      {bait.length ? <p className="uf-carousel-banner is-warn" role="status">낚시형 표현이 있어요: {bait.join(", ")}</p> : null}
       {/* Locked while this slide is being rewritten so the answer cannot overwrite fresh edits. */}
       <fieldset className="uf-carousel-editor__fields" disabled={rewriting}>
       <fieldset>
@@ -69,7 +72,7 @@ export default function CarouselSlideEditor({ slide, coverUrl, images, unavailab
           <RefreshCw size={15} aria-hidden="true" className={rewriting ? "is-spinning" : undefined} />
           {rewriting ? "다시 쓰는 중…" : "이 장만 다시 쓰기"}
         </button>
-        <small>이 장 하나만 AI로 다시 써요. 약 20~40원.</small>
+        <small>이 장 하나만 AI로 다시 써요. 약 10원.</small>
       </div>
     </div>
   );

@@ -149,14 +149,16 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
 
 ## 인스타 캐러셀 (2026-12)
 
-관리자가 발행된 기사 화면의 `INSTAGRAM CAROUSEL` 버튼으로 캐러셀(6~8장), 게시글 본문, 해시태그를 만듭니다. 처음 만들 때와 "이 장만 다시 쓰기"에만 AI를 부르고, 나머지 편집은 브라우저 안에서만 처리합니다(비용 없음).
+> 문구 규칙: 낚시형 표현("알고 계셨나요", "충격" 등, 목록은 `src/lib/carouselModel.js`의 `BAIT_PHRASES`)은 프롬프트에서 금지하고, 그래도 섞여 나오면 편집 창이 노란 경고로 표시합니다. 매거진 안내 "전문은 프로필 링크의 매거진에서"는 마지막 장과 본문 끝 두 곳에만 들어가도록 서버가 강제합니다.
+
+관리자가 발행된 기사 화면의 `INSTAGRAM CAROUSEL` 버튼으로 캐러셀, 게시글 본문, 해시태그를 만듭니다. 장 수는 글 길이(공백 포함 본문 글자 수)로 정합니다: 2,000자 이하 3~4장, 5,000자 이상 7~8장, 그 사이 5~6장. 편집 창에서 장 수와 '매거진 유도 약하게/강하게'를 직접 고를 수 있습니다. 처음 만들 때와 "이 장만 다시 쓰기"에만 AI를 부르고, 나머지 편집은 브라우저 안에서만 처리합니다(비용 없음).
 
 - **배포 순서:** 규칙을 먼저 배포한 뒤(`npx firebase-tools@14 deploy --only firestore:rules --project uarchive-8e437`) 코드를 배포합니다. 규칙이 없으면 저장과 AI 호출이 모두 거절됩니다.
 - **Netlify 환경 변수** (Site configuration → Environment variables, Scope는 Functions):
   - `ANTHROPIC_API_KEY` — 매거진 전용 Anthropic 키. "Contains secret values"로 저장하고, 절대 `VITE_`로 시작하는 이름을 쓰지 않습니다. 없으면 AI를 부르지 않고 기사에서 뽑은 예시 결과를 돌려주며, 화면에 노란 "예시 결과" 안내가 뜹니다.
   - `CAROUSEL_AI_MODEL` — 선택. 기본 `claude-opus-5-5`. 더 싸게 쓰려면 `claude-sonnet-5-5`(비용 약 절반).
   - `CAROUSEL_AI_DAILY_LIMIT` — 선택. 하루(한국 시간) AI 호출 상한, 기본 40회.
-- **비용(Opus 5.5 기준):** 전체 생성 1회 약 100~150원, 한 장 다시 쓰기 1회 약 20~40원. 호출할 때마다 화면 위에 이번 호출의 대략적인 비용이 표시됩니다.
+- **비용(기본 모델 Sonnet 5.5 기준):** 전체 생성 1회 약 50원(짧은 글은 더 적게), 한 장 다시 쓰기 1회 약 10원. 품질이 아쉬우면 `CAROUSEL_AI_MODEL=claude-opus-5-5`로 바꿀 수 있고, 그때는 약 2배입니다. 호출할 때마다 화면 위에 이번 호출의 대략적인 비용이 표시됩니다.
 - **데이터:** 캐러셀은 `instagramCarousels/{editionNo}`, 하루 사용 횟수는 `carouselAiUsage/{YYYY-MM-DD}`의 `count`. 둘 다 관리자만 읽고 씁니다. 상한을 당일 풀어야 하면 그날 문서의 `count`를 낮춥니다.
 - **권한 확인 방식:** 함수(`/api/instagram-carousel`)는 요청자의 Firebase 로그인 토큰으로 `instagramCarousels`를 읽어 보고, 규칙이 허용할 때만 진행합니다. 관리자 목록은 `firestore.rules`의 것을 그대로 따릅니다.
 - **사진:** Cloudinary 사진만 카드에 그릴 수 있습니다. `unframe-media` 워커와 imgbb 주소는 브라우저 보안(CORS) 때문에 캔버스로 불러올 수 없어 이미지 선택에서 "불가"로 표시되고, 사진 장은 글자 장으로 그려집니다.

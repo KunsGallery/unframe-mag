@@ -105,7 +105,7 @@ test('handler generates a mock without a key and keeps the rewritten slide id', 
   const handler = createHandler(deps().deps);
   const generated = await (await handler(request({ action: 'generate', editionNo: '012' }))).json();
   assert.equal(generated.mock, true);
-  assert.ok(generated.result.slides.length >= 6);
+  assert.ok(generated.result.slides.length >= 3);
   const slides = generated.result.slides;
   const rewritten = await (await handler(request({ action: 'rewriteSlide', editionNo: '012', slides, index: 2, note: '짧게' }))).json();
   assert.equal(rewritten.result.slide.id, slides[2].id);
@@ -129,4 +129,15 @@ test('handler turns an AI timeout into 504 ai-timeout', async () => {
 test('AI client waits less than the 60 s Netlify function limit', async () => {
   const { AI_TIMEOUT_MS } = await import('../netlify/functions/instagram-carousel.mjs');
   assert.ok(AI_TIMEOUT_MS <= 55_000);
+});
+
+test('handler validates and passes slide range and CTA options', async () => {
+  const handler = createHandler(deps().deps);
+  assert.equal((await handler(request({ action: 'generate', editionNo: '012', slideRange: 'huge' }))).status, 400);
+  assert.equal((await handler(request({ action: 'generate', editionNo: '012', cta: 'loud' }))).status, 400);
+  const data = await (await handler(request({ action: 'generate', editionNo: '012', slideRange: 'long', cta: 'strong' }))).json();
+  assert.ok(data.result.slides.length >= 3 && data.result.slides.length <= 8);
+  assert.deepEqual(data.options, { slideRange: 'long', cta: 'strong' });
+  const auto = await (await handler(request({ action: 'generate', editionNo: '012' }))).json();
+  assert.deepEqual(auto.options, { slideRange: 'short', cta: 'soft' });
 });

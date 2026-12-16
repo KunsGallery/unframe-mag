@@ -6,13 +6,17 @@ import { loadCarousel, requestCarouselAi, saveCarousel } from "../../lib/carouse
 import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, resolveSlideImage } from "../../lib/carouselCanvas";
 import {
   CAROUSEL_LIMITS,
+  SLIDE_RANGE_LABELS,
+  articlePlainText,
   extractArticleImages,
+  findBaitPhrases,
   formatHashtags,
   insertSlide,
   moveSlide,
   normalizeCarousel,
   normalizeHashtags,
   normalizeSlide,
+  recommendSlideRange,
   removeSlide,
   replaceSlide,
 } from "../../lib/carouselModel";
@@ -20,6 +24,31 @@ import { getCoverImageUrl, getOptimizedImageUrl } from "../../lib/imageUrl";
 import { canvasToBlob, ensureCardFonts, loadCardImage } from "../../lib/shareCard";
 
 const THUMB_SCALE = 0.2;
+const DEFAULT_OPTIONS = { slideRange: "auto", cta: "soft" };
+
+// Choices for the next AI run: how many slides, and how hard the last slide points to the magazine.
+function GenerateOptions({ options, recommended, onChange, disabled }) {
+  return (
+    <div className="uf-carousel-options">
+      <fieldset disabled={disabled}>
+        <legend>장 수</legend>
+        <div className="uf-share-card__segment">
+          <button type="button" aria-pressed={options.slideRange === "auto"} onClick={() => onChange({ slideRange: "auto" })}>자동 ({SLIDE_RANGE_LABELS[recommended]})</button>
+          {Object.entries(SLIDE_RANGE_LABELS).map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={options.slideRange === key} onClick={() => onChange({ slideRange: key })}>{label}</button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset disabled={disabled}>
+        <legend>매거진 유도</legend>
+        <div className="uf-share-card__segment">
+          <button type="button" aria-pressed={options.cta === "soft"} onClick={() => onChange({ cta: "soft" })} title="마지막 장과 본문 끝에 안내 한 줄만">약하게</button>
+          <button type="button" aria-pressed={options.cta === "strong"} onClick={() => onChange({ cta: "strong" })} title="전문에만 있는 내용을 한 문장 더 알려 줘요">강하게</button>
+        </div>
+      </fieldset>
+    </div>
+  );
+}
 
 function SlideCanvas({ slide, index, total, assets, article, categoryNumber, scale = 1, label }) {
   const ref = useRef(null);
@@ -65,10 +94,12 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   const categoryNumber = useCategoryNumber(article);
   const bodyImages = useMemo(() => extractArticleImages(article.contentHTML), [article.contentHTML]);
   const coverUrl = getCoverImageUrl(article, { width: 400 }) || "";
+  const recommendedRange = useMemo(() => recommendSlideRange(articlePlainText(article.contentHTML, Infinity).length), [article.contentHTML]);
 
   const [status, setStatus] = useState("loading");
   const [carousel, setCarousel] = useState(null);
   const [hashtagText, setHashtagText] = useState("");
+  const [options, setOptions] = useState(DEFAULT_OPTIONS);
   const [selectedId, setSelectedId] = useState(null);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -84,8 +115,9 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     loadCarousel(editionNo).then((saved) => {
       if (!alive) return;
       if (!saved) { setStatus("empty"); return; }
-      const next = { ...normalizeCarousel(saved, { imageCount: bodyImages.length }), generatedAt: saved.generatedAt || null, model: saved.model || null };
+      const next = { ...normalizeCarousel(saved, { imageCount: bodyImages.length }), generatedAt: saved.generatedAt || null, model: saved.model || null, options: saved.options || null };
       setCarousel(next);
+      if (saved.options) setOptions({ ...DEFAULT_OPTIONS, ...saved.options, slideRange: "auto" });
       setHashtagText(formatHashtags(next.hashtags));
       setSelectedId(next.slides[0].id);
       setStatus("ready");
@@ -124,12 +156,12 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   };
 
   const generate = async () => {
-    if (carousel && !window.confirm("지금 캐러셀을 지우고 AI로 처음부터 다시 만들어요. 약 100~150원이 들어요. 계속할까요?")) return;
+    if (carousel && !window.confirm("지금 캐러셀을 지우고 AI로 처음부터 다시 만들어요. 약 50원이 들어요. 계속할까요?")) return;
     setBusy("generate");
     setError("");
     try {
-      const data = await requestCarouselAi({ action: "generate", editionNo });
-      const next = { ...data.result, generatedAt: new Date().toISOString(), model: data.model };
+      const data = await requestCarouselAi({ action: "generate", editionNo, ...options });
+      const next = { ...data.result, generatedAt: new Date().toISOString(), model: data.model, options: data.options || options };
       setCarousel(next);
       setHashtagText(formatHashtags(next.hashtags));
       setSelectedId(next.slides[0]?.id || null);
@@ -149,7 +181,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     setRewritingId(target.id);
     setError("");
     try {
-      const data = await requestCarouselAi({ action: "rewriteSlide", editionNo, slides, index: selectedIndex, note });
+      const data = await requestCarouselAi({ action: "rewriteSlide", editionNo, slides, index: selectedIndex, note, cta: options.cta });
       const next = { ...normalizeSlide(data.result.slide, { imageCount: bodyImages.length }), id: target.id };
       // Only that slide changes; if it was deleted meanwhile the answer is dropped.
       updateSlides((current) => replaceSlide(current, target.id, next));
@@ -232,9 +264,10 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
 
         {status === "empty" ? (
           <div className="uf-carousel-empty">
-            <p>이 기사로 6~8장짜리 캐러셀, 게시글 본문, 해시태그를 AI가 한 번에 만들어요.<br />이후 수정은 AI 없이 바로 할 수 있어요.</p>
+            <p>이 기사로 캐러셀, 게시글 본문, 해시태그를 AI가 한 번에 만들어요.<br />장 수는 글 길이에 맞춰 정해지고, 이후 수정은 AI 없이 바로 할 수 있어요.</p>
+            <GenerateOptions options={options} recommended={recommendedRange} disabled={busy === "generate"} onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))} />
             <button type="button" className="uf-primary" disabled={busy === "generate"} onClick={generate}>
-              <Sparkles size={16} aria-hidden="true" /> {busy === "generate" ? "만드는 중… (30초~1분)" : "AI로 만들기 · 약 100~150원"}
+              <Sparkles size={16} aria-hidden="true" /> {busy === "generate" ? "만드는 중… (30초~1분)" : "AI로 만들기 · 약 50원"}
             </button>
           </div>
         ) : null}
@@ -248,6 +281,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                     <button type="button" className="uf-carousel-thumb" aria-pressed={slide.id === selected.id} onClick={() => setSelectedId(slide.id)}>
                       <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} categoryNumber={categoryNumber.value} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
                       {rewritingId === slide.id ? <span className="uf-carousel-thumb__busy">다시 쓰는 중</span> : null}
+                      {findBaitPhrases(`${slide.heading} ${slide.body}`).length ? <span className="uf-carousel-thumb__warn" title="낚시형 표현이 있어요">!</span> : null}
                     </button>
                     <div className="uf-carousel-strip__tools">
                       <button type="button" aria-label={`${index + 1}번 장 위로`} disabled={index === 0} onClick={() => updateSlides((current) => moveSlide(current, index, index - 1))}><ArrowUp size={14} /></button>
@@ -284,6 +318,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
               <label className="uf-carousel-field">게시글 본문
                 <textarea rows={8} value={carousel.caption} maxLength={CAROUSEL_LIMITS.caption} onChange={(event) => update((current) => ({ ...current, caption: event.target.value }))} />
                 <small>{carousel.caption.length}/{CAROUSEL_LIMITS.caption} · 첫 줄이 인스타의 "더 보기" 앞에 보여요.</small>
+                {findBaitPhrases(carousel.caption).length ? <small className="uf-carousel-warn">낚시형 표현: {findBaitPhrases(carousel.caption).join(", ")}</small> : null}
               </label>
               <label className="uf-carousel-field">해시태그 ({hashtags.length}/{CAROUSEL_LIMITS.hashtags})
                 <textarea rows={3} value={hashtagText} onChange={(event) => { setHashtagText(event.target.value); setDirty(true); }} onBlur={() => setHashtagText(formatHashtags(hashtags))} />
@@ -294,6 +329,11 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 <button type="button" onClick={() => copyText(formatHashtags(hashtags), onToast, "해시태그를 복사했어요.")}><Copy size={14} aria-hidden="true" /> 해시태그 복사</button>
                 <button type="button" onClick={() => copyText(captionWithTags, onToast, "본문과 해시태그를 복사했어요.")}><Copy size={14} aria-hidden="true" /> 본문+해시태그 복사</button>
               </div>
+            </section>
+
+            <section className="uf-carousel-regen" aria-label="다시 만들기 설정">
+              <GenerateOptions options={options} recommended={recommendedRange} disabled={!!busy || !!rewritingId} onChange={(patch) => setOptions((current) => ({ ...current, ...patch }))} />
+              <small>"처음부터 다시"와 "이 장만 다시 쓰기"에 적용돼요. 장 수는 편집 중에도 위 목록에서 직접 추가·삭제할 수 있어요.</small>
             </section>
 
             <footer>

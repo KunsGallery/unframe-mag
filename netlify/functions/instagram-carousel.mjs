@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { checkAdmin, claimDailyUsage, loadPublishedArticle } from "../lib/carouselAccess.js";
 import { DEFAULT_MODEL, buildArticleBrief, buildGenerateRequest, buildRewriteRequest, runCarouselAi } from "../lib/carouselAi.js";
-import { CAROUSEL_LIMITS, extractArticleImages, normalizeSlide } from "../../src/lib/carouselModel.js";
+import { CAROUSEL_LIMITS, CTA_LEVELS, SLIDE_RANGES, extractArticleImages, normalizeSlide, resolveSlideRange } from "../../src/lib/carouselModel.js";
 
 const MAX_BODY = 64 * 1024;
 // Netlify ends synchronous functions at 60 s; stop waiting first so the caller gets a clear answer.
@@ -13,12 +13,16 @@ function parseBody(text) {
   let body;
   try { body = JSON.parse(text); } catch { return null; }
   if (!body || typeof body !== "object" || !/^\d{1,6}$/.test(String(body.editionNo || ""))) return null;
-  if (body.action === "generate") return { action: "generate", editionNo: String(body.editionNo) };
+  const slideRange = body.slideRange ?? "auto";
+  const cta = body.cta ?? "soft";
+  if (slideRange !== "auto" && !SLIDE_RANGES[slideRange]) return null;
+  if (!CTA_LEVELS.includes(cta)) return null;
+  if (body.action === "generate") return { action: "generate", editionNo: String(body.editionNo), slideRange, cta };
   if (body.action !== "rewriteSlide") return null;
   const { slides, index } = body;
   if (!Array.isArray(slides) || slides.length < 1 || slides.length > CAROUSEL_LIMITS.maxSlides) return null;
   if (!Number.isInteger(index) || index < 0 || index >= slides.length) return null;
-  return { action: "rewriteSlide", editionNo: String(body.editionNo), slides, index, note: typeof body.note === "string" ? body.note : "" };
+  return { action: "rewriteSlide", editionNo: String(body.editionNo), slides, index, cta, note: typeof body.note === "string" ? body.note : "" };
 }
 
 const defaultDeps = {
@@ -59,13 +63,14 @@ export function createHandler(deps = defaultDeps) {
       const imageCount = extractArticleImages(article.contentHTML).length;
 
       if (input.action === "generate") {
-        const out = await runCarouselAi(client, buildGenerateRequest(brief, { model }), { kind: "generate", brief, imageCount });
-        return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
+        const slideRange = resolveSlideRange(input.slideRange, brief.length);
+        const out = await runCarouselAi(client, buildGenerateRequest(brief, { model, slideRange, cta: input.cta }), { kind: "generate", brief, imageCount, slideRange });
+        return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count, options: { slideRange, cta: input.cta } });
       }
 
       const slides = input.slides.map((slide) => normalizeSlide(slide, { imageCount }));
       const target = slides[input.index];
-      const out = await runCarouselAi(client, buildRewriteRequest(brief, { slides, index: input.index, note: input.note }, { model }), { kind: "rewrite", brief, imageCount, target });
+      const out = await runCarouselAi(client, buildRewriteRequest(brief, { slides, index: input.index, note: input.note, cta: input.cta }, { model }), { kind: "rewrite", brief, imageCount, target });
       return json(200, { result: { slide: { ...out.result.slide, id: target.id } }, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
     } catch (error) {
       if (AI_ERRORS.has(error?.message)) return json(502, { error: error.message });

@@ -17,6 +17,7 @@ export function saveCarousel(editionNo, carousel, user) {
     hashtags: carousel.hashtags || [],
     generatedAt: carousel.generatedAt || null,
     model: carousel.model || null,
+    options: carousel.options || null,
     updatedAt: serverTimestamp(),
     updatedBy: user?.email || "",
   });

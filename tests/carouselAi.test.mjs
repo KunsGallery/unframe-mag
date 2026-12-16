@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MAGAZINE_CTA_LINE } from '../src/lib/carouselModel.js';
 import {
+  CAROUSEL_SYSTEM_PROMPT,
+  DEFAULT_MODEL,
   GENERATE_SCHEMA,
   SLIDE_SCHEMA,
   buildArticleBrief,
@@ -56,6 +59,27 @@ test('generate request uses json schema, fallbacks and the article only', () => 
   assert.equal(JSON.parse(p.messages[0].content).task, 'generate');
 });
 
+test('default model is Sonnet 5.5', () => {
+  assert.equal(DEFAULT_MODEL, 'claude-sonnet-5-5');
+  assert.equal(buildGenerateRequest(buildArticleBrief(article)).model, 'claude-sonnet-5-5');
+});
+
+test('generate request states the slide range, CTA level and article length', () => {
+  const body = JSON.parse(buildGenerateRequest(buildArticleBrief(article), { slideRange: 'short', cta: 'strong' }).messages[0].content);
+  assert.deepEqual(body.slideCount, { min: 3, max: 4 });
+  assert.equal(body.cta, 'strong');
+  assert.equal(body.article.length, buildArticleBrief(article).length);
+  const auto = JSON.parse(buildGenerateRequest(buildArticleBrief(article)).messages[0].content);
+  assert.deepEqual(auto.slideCount, { min: 3, max: 4 });
+  assert.equal(auto.cta, 'soft');
+});
+
+test('system prompt bans bait, repetition and carries tone examples and the CTA line', () => {
+  for (const phrase of ['알고 계셨나요', '충격', '바꿔 쓰', '억지로', MAGAZINE_CTA_LINE, '톤 예시']) {
+    assert.ok(CAROUSEL_SYSTEM_PROMPT.includes(phrase), phrase);
+  }
+});
+
 test('rewrite request carries current edited slides and shorter text', () => {
   const brief = buildArticleBrief({ ...article, contentHTML: `<p>${'가'.repeat(9000)}</p>` });
   const p = buildRewriteRequest(brief, { slides: [{ id: 'a', layout: 'text', heading: '내가 고친 문구', body: '', imageIndex: null }], index: 0, note: '더 짧게' }, { model: 'm' });
@@ -71,13 +95,24 @@ test('rewrite request carries current edited slides and shorter text', () => {
 test('runCarouselAi without client returns a flagged mock built from the article', async () => {
   const out = await runCarouselAi(null, {}, { kind: 'generate', brief: buildArticleBrief(article), imageCount: 1 });
   assert.equal(out.mock, true);
-  assert.ok(out.result.slides.length >= 6);
+  assert.ok(out.result.slides.length >= 3 && out.result.slides.length <= 4);
   assert.equal(out.result.slides[0].layout, 'cover');
+  assert.equal(out.result.slides.at(-1).body, MAGAZINE_CTA_LINE);
+  assert.ok(out.result.caption.endsWith(MAGAZINE_CTA_LINE));
   assert.equal(out.result.slides.at(-1).layout, 'outro');
   assert.equal(out.costKrw, 0);
   const rewrite = await runCarouselAi(null, {}, { kind: 'rewrite', brief: buildArticleBrief(article), imageCount: 1 });
   assert.equal(rewrite.mock, true);
   assert.ok(rewrite.result.slide.layout);
+});
+
+test('AI output longer than the range is trimmed but keeps its outro', async () => {
+  const slides = [{ layout: 'cover', heading: 'h', body: 't', imageIndex: -1 }, ...Array.from({ length: 6 }, () => ({ layout: 'text', heading: '', body: 'b', imageIndex: null })), { layout: 'outro', heading: 'end', body: 'x', imageIndex: null }];
+  const client = fakeClient({ stop_reason: 'end_turn', usage: {}, content: [{ type: 'text', text: JSON.stringify({ slides, caption: 'c', hashtags: [] }) }] });
+  const out = await runCarouselAi(client, { model: 'm' }, { kind: 'generate', brief: buildArticleBrief(article), imageCount: 0, slideRange: 'short' });
+  assert.equal(out.result.slides.length, 4);
+  assert.equal(out.result.slides.at(-1).layout, 'outro');
+  assert.equal(out.result.slides.at(-1).heading, 'end');
 });
 
 test('runCarouselAi normalizes model JSON and reports cost', async () => {

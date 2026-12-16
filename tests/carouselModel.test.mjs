@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   CAROUSEL_LIMITS,
+  MAGAZINE_CTA_LINE,
+  SLIDE_RANGES,
+  applyMagazineCta,
+  findBaitPhrases,
+  recommendSlideRange,
+  resolveSlideRange,
   articlePlainText,
   extractArticleImages,
   formatHashtags,
@@ -35,10 +41,10 @@ test('normalizeSlide rejects non-integer image indexes and non-string text', () 
   assert.equal(s.body, '');
 });
 
-test('normalizeCarousel trims AI output to 8 slides and cleans hashtags', () => {
+test('normalizeCarousel trims AI output to the requested maximum and cleans hashtags', () => {
   const raw = { slides: Array.from({ length: 11 }, () => ({ layout: 'text', heading: 'h', body: 'b' })), caption: 'c', hashtags: ['#아트', '아트', '전시 '] };
-  const c = normalizeCarousel(raw, { imageCount: 0, ai: true });
-  assert.equal(c.slides.length, 8);
+  const c = normalizeCarousel(raw, { imageCount: 0, maxSlides: 4 });
+  assert.equal(c.slides.length, 4);
   assert.deepEqual(c.hashtags, ['아트', '전시']);
   assert.equal(c.caption, 'c');
 });
@@ -92,4 +98,47 @@ test('normalizeHashtags splits strings and formatHashtags prefixes', () => {
   assert.deepEqual(normalizeHashtags('#a, b  #A c'), ['a', 'b', 'c']);
   assert.equal(normalizeHashtags(Array.from({ length: 40 }, (_, i) => `t${i}`)).length, 30);
   assert.equal(formatHashtags(['a', 'b']), '#a #b');
+});
+
+test('slide ranges follow article length', () => {
+  assert.deepEqual(SLIDE_RANGES.short, { min: 3, max: 4 });
+  assert.deepEqual(SLIDE_RANGES.medium, { min: 5, max: 6 });
+  assert.deepEqual(SLIDE_RANGES.long, { min: 7, max: 8 });
+  assert.equal(recommendSlideRange(1200), 'short');
+  assert.equal(recommendSlideRange(2000), 'short');
+  assert.equal(recommendSlideRange(2001), 'medium');
+  assert.equal(recommendSlideRange(4999), 'medium');
+  assert.equal(recommendSlideRange(5000), 'long');
+});
+
+test('resolveSlideRange keeps a manual choice and maps auto by length', () => {
+  assert.equal(resolveSlideRange('long', 500), 'long');
+  assert.equal(resolveSlideRange('auto', 500), 'short');
+  assert.equal(resolveSlideRange('bogus', 9000), 'long');
+});
+
+test('findBaitPhrases flags clickbait but not plain editorial lines', () => {
+  assert.deepEqual(findBaitPhrases('이 작가의 비밀, 알고 계셨나요?!'), ['알고 계셨나요', '?!']);
+  assert.ok(findBaitPhrases('충격적인 전시').includes('충격'));
+  assert.deepEqual(findBaitPhrases('그림은 바닥에서 시작됐다'), []);
+});
+
+test('applyMagazineCta puts the magazine line only on the outro and the caption end', () => {
+  const carousel = {
+    slides: [
+      { id: 'a', layout: 'cover', heading: 'h', body: '제목', imageIndex: -1 },
+      { id: 'b', layout: 'text', heading: '', body: '내용', imageIndex: null },
+      { id: 'c', layout: 'outro', heading: '마무리', body: '전문은 프로필 링크에서', imageIndex: null },
+    ],
+    caption: '첫 줄\n\n내용\n\n전문은 프로필 링크에서',
+    hashtags: [],
+  };
+  const out = applyMagazineCta(carousel);
+  assert.equal(out.slides[2].body, MAGAZINE_CTA_LINE);
+  assert.equal(out.caption, `첫 줄\n\n내용\n\n${MAGAZINE_CTA_LINE}`);
+  assert.equal(out.caption.split(MAGAZINE_CTA_LINE).length, 2);
+  // An outro is added when the AI forgot one.
+  const noOutro = applyMagazineCta({ ...carousel, slides: carousel.slides.slice(0, 2) });
+  assert.equal(noOutro.slides.at(-1).layout, 'outro');
+  assert.equal(noOutro.slides.at(-1).body, MAGAZINE_CTA_LINE);
 });
