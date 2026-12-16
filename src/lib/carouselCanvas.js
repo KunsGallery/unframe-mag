@@ -89,7 +89,7 @@ function rule(ctx, y, color) {
   ctx.fillRect(MARGIN, y, 64, 4);
 }
 
-function drawCoverSlide(ctx, { slide, image, title }) {
+function drawCoverSlide(ctx, { slide, title }) {
   const bottom = FOOTER_Y - 72;
   const titleLines = fixedLines(ctx, slide.body || title, { size: 36, weight: 600, maxLines: 2 });
   const titleTop = bottom - titleLines.length * 50;

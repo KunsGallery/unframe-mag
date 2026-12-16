@@ -1,0 +1,53 @@
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { auth, db } from "../firebase/config";
+
+const carouselRef = (editionNo) => doc(db, "instagramCarousels", String(editionNo));
+
+export async function loadCarousel(editionNo) {
+  const snapshot = await getDoc(carouselRef(editionNo));
+  return snapshot.exists() ? snapshot.data() : null;
+}
+
+export function saveCarousel(editionNo, carousel, user) {
+  return setDoc(carouselRef(editionNo), {
+    editionNo: String(editionNo),
+    version: 1,
+    slides: carousel.slides.map(({ id, layout, heading, body, imageIndex }) => ({ id, layout, heading, body, imageIndex: imageIndex ?? null })),
+    caption: carousel.caption || "",
+    hashtags: carousel.hashtags || [],
+    generatedAt: carousel.generatedAt || null,
+    model: carousel.model || null,
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || "",
+  });
+}
+
+const MESSAGES = {
+  "daily-limit": "오늘 AI 사용 한도에 도달했어요. 내일 다시 시도해 주세요.",
+  forbidden: "관리자만 쓸 수 있어요.",
+  unauthorized: "로그인이 만료됐어요. 다시 로그인해 주세요.",
+  "article-not-found": "발행된 기사를 찾지 못했어요.",
+  "ai-refused": "AI가 이 요청을 처리하지 않았어요. 문구를 직접 고쳐 주세요.",
+};
+const FALLBACK = "AI가 응답하지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+
+// The only network call that costs money. Editing never goes through here.
+export async function requestCarouselAi(body) {
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw new Error(MESSAGES.unauthorized);
+  let response;
+  try {
+    response = await fetch("/api/instagram-carousel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(150_000),
+    });
+  } catch {
+    throw new Error(FALLBACK);
+  }
+  let data = {};
+  try { data = await response.json(); } catch { /* empty body */ }
+  if (!response.ok) throw new Error(MESSAGES[data.error] || FALLBACK);
+  return data;
+}

@@ -127,3 +127,76 @@ html.dark .uf-selection-share { background: #f4f4f5; color: #111; }
 @media (max-width: 800px) {
   .uf-article-title[data-size-mobile], .uf-article-subtitle[data-size-mobile] { font-size: var(--uf-heading-size-mobile); }
 }
+
+/* Instagram carousel studio (admin) */
+.uf-carousel-studio { margin: auto; width: min(1240px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 12px; background: var(--uf-bg); color: var(--uf-text); font-family: "Pretendard", system-ui, sans-serif; overflow: auto; }
+.uf-carousel-studio::backdrop { background: rgba(0, 0, 0, .6); }
+.uf-carousel-studio__body { padding: 20px 20px 0; }
+.uf-carousel-studio header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.uf-carousel-studio h2 { font-size: 17px; font-weight: 800; }
+.uf-carousel-studio header p { margin-top: 2px; font-size: 13px; color: var(--uf-muted); }
+.uf-carousel-studio header button { min-height: 40px; padding: 0 10px; font-size: 13px; color: var(--uf-muted); }
+.uf-carousel-studio button:focus-visible, .uf-carousel-studio input:focus-visible, .uf-carousel-studio textarea:focus-visible { outline: 2px solid #004aad; outline-offset: 2px; }
+.uf-carousel-studio fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.uf-carousel-studio legend, .uf-carousel-field { font-size: 12px; font-weight: 700; color: var(--uf-muted); }
+.uf-carousel-studio legend { margin-bottom: 6px; }
+.uf-carousel-studio .uf-share-card__segment { flex-wrap: wrap; }
+.uf-carousel-studio .uf-share-card__segment button { flex: 1 0 auto; min-height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--uf-text) 18%, transparent); font-size: 13px; font-weight: 600; color: var(--uf-text); }
+.uf-carousel-studio .uf-share-card__segment button[aria-pressed="true"] { background: #004aad; border-color: #004aad; color: #fff; }
+.uf-carousel-banner { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, #004aad 10%, transparent); color: var(--uf-text); }
+.uf-carousel-banner.is-mock { background: #fff4d6; color: #6b4a00; }
+.uf-carousel-banner.is-error { background: #fde8e8; color: #8a1c1c; }
+.uf-carousel-empty { display: grid; justify-items: center; gap: 18px; padding: 64px 16px 80px; text-align: center; font-size: 15px; line-height: 1.7; color: var(--uf-muted); }
+.uf-carousel-empty button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 8px; background: #004aad; color: #fff; font-size: 15px; font-weight: 700; }
+.uf-carousel-empty button:disabled { opacity: .6; }
+.uf-carousel-studio__grid { display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(0, 340px); gap: 20px; align-items: start; }
+.uf-carousel-strip { display: grid; gap: 10px; max-height: 640px; overflow-y: auto; padding: 2px; list-style: none; margin: 0; }
+.uf-carousel-thumb { position: relative; display: block; width: 100%; padding: 0; border-radius: 6px; outline-offset: 2px; }
+.uf-carousel-thumb canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 6px; background: #004aad; }
+.uf-carousel-strip li.is-selected .uf-carousel-thumb { outline: 3px solid #004aad; }
+.uf-carousel-thumb__busy { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 6px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; font-weight: 700; }
+.uf-carousel-strip__tools { display: flex; justify-content: space-between; margin-top: 4px; }
+.uf-carousel-strip__tools button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--uf-muted); }
+.uf-carousel-strip__tools button:hover:not(:disabled) { background: color-mix(in srgb, var(--uf-text) 8%, transparent); color: var(--uf-text); }
+.uf-carousel-strip__tools button:disabled { opacity: .3; cursor: not-allowed; }
+.uf-carousel-stage { position: relative; }
+.uf-carousel-stage canvas { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; aspect-ratio: 4 / 5; border-radius: 6px; background: #004aad; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.uf-carousel-editor, .uf-carousel-editor__fields { display: grid; gap: 16px; }
+.uf-carousel-editor__fields:disabled { opacity: .55; }
+.uf-carousel-field { display: grid; gap: 6px; }
+.uf-carousel-field input, .uf-carousel-field textarea, .uf-carousel-rewrite input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--uf-text) 18%, transparent); background: transparent; color: var(--uf-text); font-size: 15px; font-weight: 500; line-height: 1.6; }
+.uf-carousel-field textarea { resize: vertical; }
+.uf-carousel-field small, .uf-carousel-rewrite small, .uf-carousel-hint { font-size: 12px; font-weight: 500; color: var(--uf-muted); }
+.uf-carousel-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.uf-carousel-images button { display: grid; gap: 4px; padding: 4px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--uf-text) 18%, transparent); font-size: 11px; font-weight: 600; color: var(--uf-text); }
+.uf-carousel-images button[aria-pressed="true"] { border-color: #004aad; box-shadow: 0 0 0 2px #004aad; }
+.uf-carousel-images img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.uf-carousel-rewrite { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--uf-text) 12%, transparent); }
+.uf-carousel-rewrite button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border-radius: 8px; border: 1px solid #004aad; color: #004aad; font-size: 14px; font-weight: 700; }
+.uf-carousel-rewrite button:disabled { opacity: .6; cursor: progress; }
+.uf-carousel-rewrite .is-spinning { animation: uf-carousel-spin 1s linear infinite; }
+@keyframes uf-carousel-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .uf-carousel-rewrite .is-spinning { animation: none; } }
+.uf-carousel-post { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px 20px; margin-top: 28px; padding-top: 20px; border-top: 1px solid color-mix(in srgb, var(--uf-text) 12%, transparent); }
+.uf-carousel-copy { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.uf-carousel-copy button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--uf-text) 18%, transparent); font-size: 13px; font-weight: 600; }
+.uf-carousel-studio footer { position: sticky; bottom: 0; display: flex; gap: 8px; margin: 20px -20px 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--uf-bg); border-top: 1px solid color-mix(in srgb, var(--uf-text) 10%, transparent); }
+.uf-carousel-studio footer button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--uf-text) 18%, transparent); font-size: 14px; font-weight: 700; }
+.uf-carousel-studio footer .uf-primary { background: #004aad; border-color: #004aad; color: #fff; }
+.uf-carousel-studio footer button:disabled { opacity: .5; cursor: not-allowed; }
+.uf-carousel-launch { display: inline-flex; align-items: center; gap: 6px; margin-left: 20px; font-size: 10px; font-weight: 900; letter-spacing: .4em; text-transform: uppercase; font-style: italic; color: #004aad; }
+.uf-carousel-launch:hover { opacity: .7; }
+@media (max-width: 960px) {
+  .uf-carousel-studio__grid { grid-template-columns: minmax(0, 1fr); }
+  .uf-carousel-strip { display: flex; max-height: none; overflow-x: auto; overflow-y: hidden; }
+  .uf-carousel-strip li { flex: 0 0 96px; }
+  .uf-carousel-post { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .uf-carousel-studio { width: 100vw; max-height: 100dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; }
+  .uf-carousel-studio__body { padding: 16px 16px 0; }
+  .uf-carousel-studio footer { flex-wrap: wrap; margin: 16px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .uf-carousel-studio footer button { flex: 1 0 40%; }
+}
+.uf-carousel-images button.is-unavailable { opacity: .4; }
+.uf-carousel-images button.is-unavailable span::after { content: " · 불가"; }

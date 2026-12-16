@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Download, Link2, Share } from "lucide-react";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { db } from "../../firebase/config";
+import { useCategoryNumber } from "../../hooks/useCategoryNumber";
 import { getCoverImageUrl } from "../../lib/imageUrl";
 import {
   SHARE_CARD_FORMATS,
@@ -32,7 +31,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   const [fontsReady, setFontsReady] = useState(false);
   const [exported, setExported] = useState({ key: "", file: null });
   const [busy, setBusy] = useState(false);
-  const [categoryNumber, setCategoryNumber] = useState({ status: "loading", value: null });
+  const categoryNumber = useCategoryNumber(article);
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
 
@@ -43,29 +42,6 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
       .then((image) => { if (alive) setCover({ status: image ? "ready" : "none", image }); });
     return () => { alive = false; };
   }, [article]);
-
-  useEffect(() => {
-    let alive = true;
-    if (!article.category || !Number.isFinite(article.sortIndex)) {
-      setCategoryNumber({ status: "ready", value: null });
-      return () => { alive = false; };
-    }
-    setCategoryNumber({ status: "loading", value: null });
-    const earlier = query(collection(db, "articles"), where("status", "==", "published"), where("sortIndex", "<=", article.sortIndex));
-    const timer = setTimeout(() => {
-      if (alive) { alive = false; setCategoryNumber({ status: "ready", value: null }); }
-    }, 8000);
-    getDocs(earlier).then((snapshot) => {
-      if (!alive) return;
-      clearTimeout(timer);
-      const count = snapshot.docs.filter((entry) => entry.data().category === article.category).length;
-      setCategoryNumber({ status: "ready", value: count || null });
-    }).catch(() => {
-      clearTimeout(timer);
-      if (alive) setCategoryNumber({ status: "ready", value: null });
-    });
-    return () => { alive = false; clearTimeout(timer); };
-  }, [article.category, article.sortIndex]);
 
   const effectiveStyle = cover.status === "none" ? "text" : style;
   const spec = SHARE_CARD_FORMATS[format];

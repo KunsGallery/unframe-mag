@@ -27,7 +27,7 @@ export function articlePlainText(contentHTML = '', max = 12000) {
     .replace(/<\/(p|h[1-6]|li|blockquote|figcaption|div|figure|tr)>/gi, '\n')
     .replace(/<[^>]+>/g, ''))
     .split('\n')
-    .map((line) => line.replace(/[ \t ]+/g, ' ').trim())
+    .map((line) => line.replace(/[ \t\u00a0]+/g, ' ').trim())
     .filter(Boolean)
     .join('\n');
   return text.slice(0, max);

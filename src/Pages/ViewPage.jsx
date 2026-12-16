@@ -1,5 +1,5 @@
 import "../styles/article-runtime.css";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useEditor } from "@tiptap/react";
@@ -53,6 +53,8 @@ import { UfPlaylist } from "../tiptap/nodes/UfPlaylist";
 import { UfPodcast } from "../tiptap/nodes/UfPodcast";
 import { Columns, Column } from "../tiptap/nodes/Columns";
 import ShareCardDialog from "../components/view/ShareCardDialog";
+// Admin-only; kept out of the reader bundle.
+const CarouselStudio = lazy(() => import("../components/view/CarouselStudio"));
 
 import { useArticleByEditionNo } from "../hooks/useArticleByEditionNo";
 import { useScrollProgress } from "../hooks/useScrollProgress";
@@ -458,6 +460,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     }
   };
 
+  const [carouselOpen, setCarouselOpen] = useState(false);
   const [shareRequest, setShareRequest] = useState(null);
   const openShare = (quote) => {
     if (!article?.editionNo) return;
@@ -571,6 +574,11 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
           >
             EDIT ARTICLE
           </Link>
+          {isAdmin && article.status === "published" ? (
+            <button type="button" className="uf-carousel-launch" onClick={() => setCarouselOpen(true)}>
+              INSTAGRAM CAROUSEL
+            </button>
+          ) : null}
         </div>
       )}
 
@@ -601,6 +609,11 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
       </main>
 
       <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />
+      {carouselOpen ? (
+        <Suspense fallback={null}>
+          <CarouselStudio article={article} user={user} onClose={() => setCarouselOpen(false)} onToast={toast} />
+        </Suspense>
+      ) : null}
       {shareRequest ? (
         <ShareCardDialog
           key={shareRequest.token}
