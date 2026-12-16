@@ -28,8 +28,8 @@
 ## 제약
 
 - 키: 매거진 전용 Anthropic 키. 사용자가 Netlify 환경 변수 `ANTHROPIC_API_KEY`에 직접 넣는다. 키가 없으면 함수는 가짜(mock) 응답을 돌려줘 로컬 개발에서 비용이 들지 않는다.
-- 모델: `claude-sonnet-5-5`(U.A.U와 같음). 환경 변수 `CAROUSEL_AI_MODEL`로 바꿀 수 있다.
-- 비용 예상: 전체 생성 1회 약 40~60원, 한 장 다시 쓰기 1회 약 10~20원.
+- 모델: `claude-opus-5-5`(effort `medium`). 환경 변수 `CAROUSEL_AI_MODEL`로 바꿀 수 있다(예: 더 싼 `claude-sonnet-5-5`). 거절(refusal) 시 서버 측 대체 모델 `fallbacks: "default"`를 켠다.
+- 비용 예상(Opus 5.5 기준): 전체 생성 1회 약 100~150원, 한 장 다시 쓰기 1회 약 20~40원. Sonnet 5.5로 바꾸면 약 절반.
 - 기존 스택 유지: React 19 + Vite, Netlify Functions(.mjs, 의존성 없는 fetch), Firestore, 캔버스 그리기(`src/lib/shareCard.js`), node:test.
 - 이미지는 캔버스로 내보내야 하므로 CORS가 열린 주소여야 한다(Cloudinary는 열림). 불러오지 못한 이미지는 글자 레이아웃으로 대신한다.
 
