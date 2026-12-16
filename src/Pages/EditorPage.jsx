@@ -1,3 +1,9 @@
+import ExhibitionWorkboard from "../components/editor/ExhibitionWorkboard";
+import usePublicArticleIndex from "../hooks/usePublicArticleIndex";
+import { exhibitionEditorOptions } from "../lib/exhibitionEditions";
+import { permitDraftSwitch } from "../lib/editorWorkflow";
+import { publicationChecks } from "../lib/publicationChecks";
+import "../styles/editor-editions.css";
 // src/Pages/EditorPage.jsx
 import React, { lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { UNSAFE_DataRouterContext, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -146,26 +152,6 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
 
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-
-  const handleStartNewDraft = async () => {
-    if (draftsApi.isSaving || draftsApi.isDraftLoading) return;
-    if (draftsApi.isDirty && !await confirmEditor("저장하지 않은 변경사항이 있어요. 변경사항을 버리고 새 초안을 시작할까요?")) return;
-    loadedDraftRef.current = null;
-    draftsApi.startNewDraft({
-      setTitle,
-      setSubtitle,
-      setCategory,
-      setCover,
-      setCoverMedium,
-      setRelatedEditionNos,
-      setExcerpt,
-      setTags,
-      setHeadingStyle,
-      setExhibitionTitle,
-      setExhibitionArtist,
-    });
-    setEditorDocMeta(null);
-  };
 
   const draftsApi = useDrafts({
     db,
@@ -323,6 +309,40 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
     if (saved) setHistoryRefresh((value) => value + 1);
     return saved;
   };
+  const switchInProgress = useRef(false);
+  const index = usePublicArticleIndex();
+  const exhibitionOptions = useMemo(() => exhibitionEditorOptions([...index.articles, ...draftsApi.drafts]), [index.articles, draftsApi.drafts]);
+  const switchDraft = async (nextId) => {
+    if (editingDisabled || switchInProgress.current || (nextId && nextId === draftId)) return;
+    switchInProgress.current = true;
+    try {
+      if (!await permitDraftSwitch({
+        dirty: draftsApi.hasUnsavedChanges,
+        ask: () => confirmEditor({ switching: true }),
+        save: saveCurrent,
+        stillDirty: draftsApi.hasUnsavedChanges,
+        preserve: () => draftsApi.captureRecovery(currentMetaRef.current),
+      })) return;
+      if (nextId) {
+        if (!await loadDraft(nextId, setters)) return;
+        loadedDraftRef.current = nextId;
+      } else {
+        loadedDraftRef.current = null;
+        draftsApi.startNewDraft(setters);
+        setEditorDocMeta(null);
+      }
+      if (!isDesktopEditor) setPanelOpen(false);
+    } finally { switchInProgress.current = false; }
+  };
+  const saveReviewState = async (reviewReady) => {
+    const meta = currentMetaRef.current;
+    if (reviewReady && !publicationChecks({ ...meta, contentJSON: editor.getJSON() }).canPublish) {
+      toast('제목과 본문을 채운 뒤 검토 준비 상태로 저장할 수 있어요.');
+      return;
+    }
+    const saved = await draftsApi.saveDraft({ markClean: true, reviewReady }, meta);
+    if (saved) setHistoryRefresh((value) => value + 1);
+  };
   const openFindRef = useRef(null);
   const restoreSnapshot = async (snapshot) => {
     if (editingDisabled || !editor?.isInitialized) return false;
@@ -458,7 +478,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
       {(!isDesktopEditor || !focusMode) && <EditorToolsPanel desktop={isDesktopEditor} open={panelOpen} onClose={() => setPanelOpen(false)}>
         <div className="uf-panel-content" inert={!!recoveryCandidate}>
           <nav className="uf-panel-tabs" aria-label="편집 작업">
-            {[["settings", SlidersHorizontal, "블록"], ["outline", ListTree, "목차"], ["document", FileText, "글 설정"], ["drafts", FileText, "초안"], ["history", History, "이력"], ["templates", LayoutTemplate, "템플릿"]].map(([tab, Icon, label]) => <button type="button" key={tab} aria-pressed={panelTab === tab} onClick={() => setPanelTab(tab)}><Icon size={17} />{label}</button>)}
+            {[["settings", SlidersHorizontal, "블록"], ["outline", ListTree, "목차"], ["document", FileText, "글 설정"], ["drafts", FileText, "초안"], ["workboard", ListTree, "전시 작업표"], ["history", History, "이력"], ["templates", LayoutTemplate, "템플릿"]].map(([tab, Icon, label]) => <button type="button" key={tab} aria-pressed={panelTab === tab} onClick={() => setPanelTab(tab)}><Icon size={17} />{label}</button>)}
           </nav>
           <div className="uf-panel-body">
             {panelTab === "settings" && <InspectorPanel embedded editor={editor} isDarkMode={isDarkMode} onToast={onToast} />}
@@ -487,6 +507,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
                 db={db}
                 exhibitionTitle={exhibitionTitle}
                 setExhibitionTitle={setExhibitionTitle}
+                exhibitionOptions={exhibitionOptions}
                 exhibitionArtist={exhibitionArtist}
                 setExhibitionArtist={setExhibitionArtist}
                 relatedEditionNos={relatedEditionNos}
@@ -494,21 +515,10 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
                 selfEditionNo={editorDocMeta?.sourceEditionNo || editorDocMeta?.editionNo || ""}
               />
             )}
-            {panelTab === "drafts" && (
-              <EditorDraftList
-                draftsApi={draftsApi}
-                draftId={draftId}
-                editingDisabled={editingDisabled}
-                handleStartNewDraft={handleStartNewDraft}
-                isDirty={isDirty}
-                confirmEditor={confirmEditor}
-                loadDraft={loadDraft}
-                setters={setters}
-                loadedDraftRef={loadedDraftRef}
-                isDesktopEditor={isDesktopEditor}
-                setPanelOpen={setPanelOpen}
-              />
-            )}
+            {panelTab === "drafts" && <EditorDraftList draftsApi={draftsApi} draftId={draftId}
+              editingDisabled={editingDisabled} handleStartNewDraft={() => switchDraft(null)} onOpen={switchDraft} />}
+            {panelTab === "workboard" && <ExhibitionWorkboard draftId={draftId} drafts={draftsApi.drafts} index={index}
+              onOpen={switchDraft} onReview={saveReviewState} disabled={editingDisabled || !editorReady} matchTitle={exhibitionTitle} />}
             <Suspense fallback={<p role="status" className="uf-empty">불러오는 중...</p>}>
               {panelTab === "history" && <EditorHistoryPanel db={db} articleId={draftId || articleId} sourceArticleId={editorDocMeta?.sourceArticleId} userId={user?.uid} getSnapshot={() => ({ ...currentMetaRef.current, contentHTML: editor.getHTML() })} onRestore={restoreSnapshot} disabled={editingDisabled} refreshKey={historyRefresh} />}
               {panelTab === "templates" && <EditorTemplatesPanel editor={editor} userId={user?.uid} getSnapshot={() => ({ ...currentMetaRef.current, contentHTML: editor.getHTML() })} onApply={(template) => restoreSnapshot(template.snapshot)} onToast={onToast} disabled={editingDisabled} />}
@@ -517,13 +527,13 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
         </div>
       </EditorToolsPanel>}
       <Suspense fallback={<p role="status" className="uf-overlay-loading">불러오는 중...</p>}>
-        {previewContent && <EditorPreview content={previewContent} meta={{ ...currentMeta, author: editorDocMeta?.author || authorName, editionNo: editorDocMeta?.sourceEditionNo || editorDocMeta?.editionNo || '미발행' }} isDarkMode={isDarkMode} onClose={() => setPreviewContent(null)}
+        {previewContent && <EditorPreview index={index} content={previewContent} meta={{ ...currentMeta, author: editorDocMeta?.author || authorName, editionNo: editorDocMeta?.sourceEditionNo || editorDocMeta?.editionNo || '미발행' }} isDarkMode={isDarkMode} onClose={() => setPreviewContent(null)}
           onHeadingStyleChange={editingDisabled ? undefined : (next) => { setHeadingStyle(next); setDraftDirty(true); }} />}
-        {showChecks && <PublicationChecklist editor={editor} meta={currentMeta} isSaving={draftsApi.isSaving} onClose={() => setShowChecks(false)} onFocusIssue={(issue) => {
+        {showChecks && <PublicationChecklist editor={editor} meta={{ ...currentMeta, editionNo: editorDocMeta?.sourceEditionNo || editorDocMeta?.editionNo }} isSaving={draftsApi.isSaving} onClose={() => setShowChecks(false)} onFocusIssue={(issue) => {
           setShowChecks(false);
           if (typeof issue.position === "number") { if (!isDesktopEditor) setPanelOpen(false); focusEditorBlock(editor, issue.position); }
           else if (issue.field === "title") titleRef.current?.focus();
-          else if (issue.field === "cover") openPanel("document");
+          else if (issue.field === "cover" || issue.field === "exhibition") openPanel("document");
           else if (issue.field === "excerpt") { openPanel("document"); requestAnimationFrame(() => requestAnimationFrame(() => excerptRef.current?.focus())); }
         }} onPublish={async () => { const success = await draftsApi.publish(currentMetaRef.current); if (success) setShowChecks(false); return success; }} />}
       </Suspense>

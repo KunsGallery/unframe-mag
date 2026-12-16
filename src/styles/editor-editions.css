@@ -1,0 +1,29 @@
+.uf-edition-workboard { display: grid; gap: 12px; min-width: 0; font-size: .88rem; }
+.uf-edition-workboard h2 { font-size: 1.04rem; font-weight: 750; }
+.uf-edition-workboard label { display: grid; gap: 5px; font-weight: 700; }
+.uf-edition-workboard select, .uf-edition-workboard button, .uf-placement-tabs button, .uf-placement-preview button { color: inherit; background: var(--uf-bg); }
+.uf-edition-workboard select { min-height: 44px; width: 100%; max-width: 100%; border: 1px solid currentColor; border-radius: 6px; padding: 4px; }
+.uf-edition-review { display: grid; gap: 5px; }
+.uf-edition-review button, .uf-placement-tabs button {
+  min-height: 44px; padding: 4px 8px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 5px;
+}
+.uf-edition-workboard button:disabled { opacity: .58; }
+.uf-placement-tabs button[aria-pressed=true] { background: #004aad; color: #fff; border-color: #004aad; }
+.uf-edition-table-scroll { overflow-x: auto; }
+.uf-edition-workboard table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.uf-edition-workboard th, .uf-edition-workboard td { padding: 6px 3px; text-align: left; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); overflow-wrap: anywhere; }
+.uf-edition-workboard th:first-child { width: 24%; word-break: keep-all; }
+.uf-edition-workboard td a, .uf-edition-workboard td button { min-height: 42px; display: flex; align-items: start; justify-content: center; flex-direction: column; text-decoration: underline; text-underline-offset: 4px; text-align: left; max-width: 100%; }
+.uf-edition-workboard td button { padding: 4px 0; }
+.uf-edition-workboard td button[aria-current=true] { font-weight: 750; }
+.uf-placement-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.uf-placement-preview { padding: clamp(14px, 4vw, 38px); flex: 1; overflow-y: auto; line-height: 1.55; }
+.uf-placement-preview section { max-width: 660px; margin: 0 auto 22px; }
+.uf-placement-preview h3 { font-size: 1.08rem; font-weight: 750; margin: 0 0 8px; }
+.uf-placement-preview ol { list-style: decimal; padding-inline-start: 24px; }
+.uf-placement-card { max-width: 520px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); padding: 12px; overflow-wrap: anywhere; }
+.uf-placement-card--text { border-top: 2px solid currentColor; }
+.uf-placement-card img { display: block; max-width: 100%; width: 100%; height: 150px; object-fit: cover; }
+.uf-placement-card p { margin: 6px 0; }
+.uf-placement-card h4 { font-size: 1.28rem; font-weight: 750; }
+.uf-placement-issue { font: 800 0.75rem/1.4 ui-monospace, monospace; }

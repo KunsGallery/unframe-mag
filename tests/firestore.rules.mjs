@@ -229,3 +229,17 @@ test("instagram carousels and AI usage are admin-only", async () => {
     await assertFails(setDoc(doc(db, "carouselAiUsage", "2026-12-16"), { count: 0 }));
   }
 });
+
+test("the draft review flag stays private and can be saved through existing author permissions", async () => {
+  const owner = user("editor");
+  const ready = doc(owner, "articles", "review-ready-qa");
+  await assertSucceeds(setDoc(ready, { status:"draft", authorEmail:"editor@example.com", title:"QA review draft", editorialReviewState:"ready" }));
+  await assertSucceeds(updateDoc(ready, { editorialReviewState:"draft", title:"QA draft revised" }));
+  const signedOut = environment.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(signedOut, "articles", "review-ready-qa")));
+  await assertFails(updateDoc(doc(signedOut, "articles", "review-ready-qa"), { editorialReviewState:"ready" }));
+  await assertFails(updateDoc(doc(user("reader"), "articles", "review-ready-qa"), { editorialReviewState:"ready" }));
+  const summary = await getDoc(doc(signedOut, "articleSummaries", "review-ready-qa"));
+  assert.equal(summary.exists(), false);
+  assert.equal((await getDoc(ready)).data().status, "draft");
+});

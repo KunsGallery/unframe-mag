@@ -186,7 +186,11 @@ async function harness({ overrides = {}, server = backend(), storage = memorySto
   const editionsModule = new SourceTextModule(await readFile(new URL("../src/lib/exhibitionEditions.js", import.meta.url), "utf8"), { context });
   await editionsModule.link(() => {});
   await editionsModule.evaluate();
+  const workflowModule = new SourceTextModule(await readFile(new URL("../src/lib/editorWorkflow.js", import.meta.url), "utf8"), { context });
+  await workflowModule.link(() => {});
+  await workflowModule.evaluate();
   await module.link((specifier) => {
+    if (specifier.includes('editorWorkflow')) return workflowModule;
     if (specifier.includes('exhibitionEditions')) return editionsModule;
     if (specifier.includes('articleSummary')) return summaryModule;
     if (specifier.includes('relatedArticles')) return relatedModule;
@@ -1065,4 +1069,40 @@ test('editor grouping is saved and restored but not added to the restricted summ
   assert.equal(reader.applied.ExhibitionTitle, '');
   h.unmount();
   reader.unmount();
+});
+
+test('review-ready is a saved draft flag, clears on editing, and is never a publishing action', async () => {
+  const server = backend();
+  const h = await harness({ server });
+  const attached = { ...meta, title:'Ready draft', exhibitionTitle:'All I Want For Christmas Is Art', exhibitionArtist:'기주' };
+  assert.equal(await h.render().saveDraft({ markClean:true, reviewReady:true }, attached),true);
+  const id = h.render().draftId;
+  assert.equal(server.data.get(`articles/${id}`).status,'draft');
+  assert.equal(server.data.get(`articles/${id}`).editorialReviewState,'ready');
+  assert.equal(server.data.get(`articles/${id}`).exhibitionArtist,'김기주');
+  assert.equal(server.data.has(`articleSummaries/${id}`),false);
+  assert.equal(await h.render().saveDraft({ markClean:true }, attached),true);
+  assert.equal(server.data.get(`articles/${id}`).editorialReviewState,'ready');
+  assert.equal(await h.render().saveDraft({ markClean:true, autosave:true }, { ...attached, excerpt:'Revised' }),true);
+  assert.equal(server.data.get(`articles/${id}`).editorialReviewState,'draft');
+  h.unmount();
+});
+
+test('recovery retains the edited summary, tags, ordered relations and heading style without a write', async () => {
+  const server = backend();
+  const storage = memoryStorage();
+  const a = await harness({ server, storage });
+  const unsaved = { ...meta, title:'Recovery', excerpt:'요약문', tags:['전시','회화'], relatedEditionNos:['007','005'],
+    headingStyle:{title:{mobile:38}}, exhibitionTitle:'새 전시', exhibitionArtist:'어떤 작가' };
+  a.render().setIsDirty(true);
+  a.render().captureRecovery(unsaved);
+  const b = await harness({ server, storage });
+  assert.equal(b.render().restoreRecovery(b.setters),true);
+  assert.equal(b.applied.Excerpt,'요약문');
+  assert.deepEqual([...b.applied.Tags],['전시','회화']);
+  assert.deepEqual([...b.applied.RelatedEditionNos],['007','005']);
+  assert.equal(b.applied.HeadingStyle.title.mobile,38);
+  assert.equal(b.applied.ExhibitionTitle,'새 전시');
+  assert.equal(server.commits.length,0);
+  a.unmount(); b.unmount();
 });

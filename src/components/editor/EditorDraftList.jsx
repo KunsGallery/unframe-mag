@@ -17,20 +17,14 @@ export default function EditorDraftList({
   draftId,
   editingDisabled,
   handleStartNewDraft,
-  isDirty,
-  confirmEditor,
-  loadDraft,
-  setters,
-  loadedDraftRef,
-  isDesktopEditor,
-  setPanelOpen,
+  onOpen,
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("updated");
   const drafts = useMemo(() => {
     const terms = normalizeSearchText(search).split(/\s+/).filter(Boolean);
     const matches = (draft) => {
-      const text = [draft.title, draft.subtitle, draft.excerpt, categoryLabel(draft.category), ...(Array.isArray(draft.tags) ? draft.tags : [])].join(" ");
+      const text = [draft.title, draft.subtitle, draft.excerpt, draft.exhibitionTitle, draft.exhibitionArtist, categoryLabel(draft.category), ...(Array.isArray(draft.tags) ? draft.tags : [])].join(" ");
       return terms.every((term) => matchesSearchTerm(text, term));
     };
     return draftsApi.drafts.filter(matches).sort(SORTS[sort].compare);
@@ -40,18 +34,14 @@ export default function EditorDraftList({
   return (
     <section className="uf-draft-list"><div className="uf-panel-heading"><h2>내 초안</h2><button type="button" disabled={editingDisabled} onClick={handleStartNewDraft}><Plus size={16} />새 글</button></div>
       {draftsApi.drafts.length > 0 && <div className="uf-draft-tools">
-        <input type="search" aria-label="초안 검색" placeholder="제목·태그·카테고리 검색" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input type="search" aria-label="초안 검색" placeholder="제목·전시·작가·태그 검색" value={search} onChange={(event) => setSearch(event.target.value)} />
         <select aria-label="초안 정렬" value={sort} onChange={(event) => setSort(event.target.value)}>
           {Object.entries(SORTS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>}
       {!draftsApi.drafts.length && <p className="uf-empty">저장한 초안이 없어요.</p>}
       {draftsApi.drafts.length > 0 && !drafts.length && <p className="uf-empty">“{search}”에 맞는 초안이 없어요.</p>}
-      {drafts.map((draft) => <button type="button" key={draft.id} disabled={editingDisabled} aria-current={draftId === draft.id ? "true" : undefined} onClick={async () => {
-        if (isDirty && !await confirmEditor("저장하지 않은 변경사항을 버리고 다른 초안을 열까요?")) return;
-        const success = await loadDraft(draft.id, setters);
-        if (success) { loadedDraftRef.current = draft.id; if (!isDesktopEditor) setPanelOpen(false); }
-      }}>
+      {drafts.map((draft) => <button type="button" key={draft.id} disabled={editingDisabled} aria-current={draftId === draft.id ? "true" : undefined} onClick={() => onOpen(draft.id)}>
         <strong>{draft.editMode === "revision" && <em className="uf-draft-badge">수정본</em>}{draft.title || "제목 없는 초안"}</strong>
         <span>{categoryLabel(draft.category)}{draft.updatedAt ? ` · ${formatRelativeTime(draft.updatedAt, now)} 수정` : ""}</span>
       </button>)}

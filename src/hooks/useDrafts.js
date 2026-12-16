@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { DEFAULT_ARTICLE_CATEGORY } from "../constants/categories";
 import { runPublicationTransaction } from "../lib/publicationTransaction.js";
+import { draftReviewState } from "../lib/editorWorkflow.js";
 import { editionMetadata } from "../lib/exhibitionEditions.js";
 import { buildArticleSummary } from "../lib/articleSummary.js";
 import { normalizeRelatedEditionNos } from "../lib/relatedArticles.js";
@@ -24,9 +25,8 @@ import { activeRecoveryDocument, browserRecoveryStorage, draftSnapshot, nextEdit
 
 const AUTOSAVE_DELAY_MS = 30000;
 
-// Related articles, the lead text, tags and title typography travel with the article but stay out
-// of history and local recovery snapshots. Exhibition metadata joins local recovery,
-// but the server history snapshots keep their original allowed schema.
+// Local recovery carries the article settings too. Server history keeps
+// its original allowed snapshot schema and does not carry draft review state.
 function articlePayload(meta, contentHTML) {
   return {
     ...draftSnapshot(meta, contentHTML),
@@ -158,7 +158,7 @@ export function useDrafts({
 
   const captureRecovery = useCallback((meta) => {
     if (!dirtyRef.current || !editor || editor.isDestroyed || recoveryRef.current || !canWrite) return;
-    const record = writeRecovery(storage, keyRef.current, { ...draftSnapshot(meta, editor.getHTML()), ...editionMetadata(meta) });
+    const record = writeRecovery(storage, keyRef.current, articlePayload(meta, editor.getHTML()));
     const remembered = documentId || !draftIdRef.current || activeRecoveryDocument(storage, userId, draftIdRef.current);
     setRecoveryError(!record || (!remembered && !!draftIdRef.current));
     return record;
@@ -382,6 +382,10 @@ export function useDrafts({
     for (const name of ["title", "subtitle", "category", "cover", "coverMedium"]) {
       setters[`set${name[0].toUpperCase()}${name.slice(1)}`](snapshot[name]);
     }
+    if (typeof snapshot.excerpt === 'string') setters.setExcerpt?.(snapshot.excerpt);
+    if (Array.isArray(snapshot.tags)) setters.setTags?.(normalizeTags(snapshot.tags));
+    if (Array.isArray(snapshot.relatedEditionNos)) setters.setRelatedEditionNos?.(normalizeRelatedEditionNos(snapshot.relatedEditionNos));
+    if (snapshot.headingStyle && typeof snapshot.headingStyle === 'object' && !Array.isArray(snapshot.headingStyle)) setters.setHeadingStyle?.(normalizeHeadingStyle(snapshot.headingStyle));
     if (typeof snapshot.exhibitionTitle === 'string') setters.setExhibitionTitle?.(editionMetadata(snapshot).exhibitionTitle);
     if (typeof snapshot.exhibitionArtist === 'string') setters.setExhibitionArtist?.(editionMetadata(snapshot).exhibitionArtist);
     recoveryRef.current = null;
@@ -457,7 +461,7 @@ export function useDrafts({
   }, [storage, userId, captureRecovery, setIsDirty]);
 
   const saveDraft = useCallback(
-    async ({ silent = false, markClean = false, autosave = false } = {}, meta) => {
+    async ({ silent = false, markClean = false, autosave = false, reviewReady } = {}, meta) => {
       if (!editor || editor.isDestroyed || !canWrite || savingRef.current || autosaveRef.current.loading || recoveryRef.current || (autosave && (recoveryHoldRef.current || conflictRef.current))) return false;
       savingRef.current = true;
       const savedRevision = revisionRef.current;
@@ -483,6 +487,7 @@ export function useDrafts({
           const target = prev.status === "published" ? newRef : ref;
           const fields = {
             ...payload,
+            editorialReviewState: draftReviewState(prev, payload, reviewReady),
             author: prev.author || authorName || "Unknown",
             authorEmail: prev.authorEmail || safeAuthorEmail,
             updatedAt: serverTimestamp(),
@@ -594,7 +599,7 @@ export function useDrafts({
             });
           }
           const fields = {
-            ...payload, ...edition, status: "published",
+            ...payload, ...edition, status: "published", editorialReviewState: null,
             author: prev.author || authorName || "Unknown",
             authorEmail: prev.authorEmail || authorEmail, updatedAt: serverTimestamp(),
           };

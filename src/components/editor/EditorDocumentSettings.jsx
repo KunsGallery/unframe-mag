@@ -1,3 +1,4 @@
+import { canonicalExhibitionArtist } from "../../lib/exhibitionEditions";
 import { Trash2 } from "lucide-react";
 import UploadButton from "./UploadButton";
 import { ARTICLE_CATEGORIES } from "../../constants/categories";
@@ -28,6 +29,7 @@ export default function EditorDocumentSettings({
   coverProgress,
   toast,
   db,
+  exhibitionOptions = [],
   exhibitionTitle,
   setExhibitionTitle,
   exhibitionArtist,
@@ -36,6 +38,7 @@ export default function EditorDocumentSettings({
   setRelatedEditionNos,
   selfEditionNo,
 }) {
+  const canonicalArtists = exhibitionOptions.find((item) => item.title.toLowerCase() === exhibitionTitle.trim().toLowerCase())?.artists || [];
   return (
     <section className="uf-document-settings">
       <h2>글 설정</h2>
@@ -46,14 +49,15 @@ export default function EditorDocumentSettings({
           onChange={(event) => { setExhibitionTitle(event.target.value); setDraftDirty(true); }} />
       </label>
       <datalist id="uf-exhibition-names">
-        <option value="All I Want For Christmas Is Art" />
-        <option value="OBLIQUE" />
+        {exhibitionOptions.map((item) => <option key={item.title} value={item.title} />)}
       </datalist>
       <label>전시 참여 작가
-        <input maxLength={80} value={exhibitionArtist} disabled={editingDisabled}
+        <input maxLength={80} value={exhibitionArtist} list="uf-exhibition-artists" disabled={editingDisabled}
           aria-describedby="uf-exhibition-hint" placeholder="전시 전체를 다루는 글이면 비워두세요"
-          onChange={(event) => { setExhibitionArtist(event.target.value); setDraftDirty(true); }} />
+          onChange={(event) => { setExhibitionArtist(event.target.value); setDraftDirty(true); }}
+          onBlur={() => { const next = canonicalExhibitionArtist(exhibitionTitle, exhibitionArtist); if (next !== exhibitionArtist) { setExhibitionArtist(next); setDraftDirty(true); } }} />
       </label>
+      <datalist id="uf-exhibition-artists">{canonicalArtists.map((name) => <option key={name} value={name} />)}</datalist>
       <p id="uf-exhibition-hint" className="uf-field-hint">같은 전시는 같은 제목으로 입력해 주세요. 동명의 다른 전시는 연도를 제목에 넣어 구분합니다. 이 항목은 글의 저자나 유형을 바꾸지 않습니다.</p>
       <label>대표 이미지{(coverMedium || cover) && <img src={coverMedium || cover} alt="대표 이미지" />}</label>
       <UploadButton label="대표 이미지 업로드" title="대표 이미지 업로드" uploading={coverUploading} progress={coverProgress} disabled={editingDisabled} onPickFile={async (file) => {

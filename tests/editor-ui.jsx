@@ -23,5 +23,14 @@ if (!(await getDoc(draft)).exists()) await setDoc(draft, {
 await setDoc(draft, { createdAt: serverTimestamp(), updatedAt: serverTimestamp(), cover: '/icons/icon-512.png', coverMedium: '/icons/icon-512.png' }, { merge: true });
 const counter = doc(db, 'counters', 'articles');
 if (!(await getDoc(counter)).exists()) await setDoc(counter, { lastIndex: 0, articleId: '' });
+if (new URLSearchParams(location.search).has('workflow')) {
+  const show = 'All I Want For Christmas Is Art';
+  await setDoc(draft, { exhibitionTitle: show, exhibitionArtist: '김기주', category: 'INTERVIEW', relatedEditionNos: ['016'], createdAt: serverTimestamp() }, { merge: true });
+  const second = doc(db, 'articles', 'qa-workflow-other');
+  if (!(await getDoc(second)).exists()) await setDoc(second, {
+    title: '두 번째 검수 초안', category: "CURATOR'S NOTE", status: 'draft', exhibitionTitle: show, exhibitionArtist: '정건우',
+    authorEmail: user.email, author: user.displayName, createdAt: serverTimestamp(), contentHTML: '<p>다른 초안의 본문입니다.</p>',
+  });
+}
 const router = createBrowserRouter([{ path: '*', element: <><header style={{ height: 80, position: 'sticky', top: 0, background: 'white', borderBottom: '1px solid #ddd', zIndex: 50, padding: 24 }}>UNFRAME · Local QA</header><EditorPage user={user} role="admin" onToast={(message) => { document.getElementById('qa-status').textContent = message; }} /><div id="qa-status" role="status" style={{ position: 'fixed', bottom: 10, left: 10, background: 'white', zIndex: 55 }} /></> }]);
 createRoot(document.getElementById('root')).render(<RouterProvider router={router} />);

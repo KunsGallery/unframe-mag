@@ -1,3 +1,4 @@
+import EditorialPlacementPreview from "./EditorialPlacementPreview";
 import "../../styles/article-runtime.css";
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -87,9 +88,10 @@ function PreviewArticle({ content, meta }) {
 }
 
 // Parent mounts this component only while preview is open.
-export default function EditorPreview({ content, meta = {}, onClose, isDarkMode = false, onHeadingStyleChange }) {
+export default function EditorPreview({ content, meta = {}, index = { articles: [] }, onClose, isDarkMode = false, onHeadingStyleChange }) {
   const dialog = useRef(null);
   const [viewport, setViewport] = useState('desktop');
+  const [panel, setPanel] = useState('reader');
   const [styling, setStyling] = useState(false);
   const [frameDocument, setFrameDocument] = useState(null);
   const heading = React.useId();
@@ -123,16 +125,21 @@ export default function EditorPreview({ content, meta = {}, onClose, isDarkMode 
     <div className="flex h-full flex-col">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-300 px-4 py-2">
         <h2 id={heading} className="text-base font-bold">기사 미리보기</h2>
+        <div className="uf-placement-tabs" role="group" aria-label="미리보기 종류">
+          <button type="button" aria-pressed={panel === 'reader'} onClick={() => setPanel('reader')}>읽기 화면</button>
+          <button type="button" aria-pressed={panel === 'placement'} onClick={() => setPanel('placement')}>목록 카드·연결</button>
+        </div>
         <div role="group" aria-label="미리보기 화면 크기" className="flex gap-1">
           {[['desktop', Monitor, '데스크톱'], ['mobile', Smartphone, '모바일']].map(([value, Icon, label]) =>
             <button key={value} type="button" aria-label={label} title={label} aria-pressed={viewport === value}
-              onClick={() => setViewport(value)} className="min-h-11 min-w-11 rounded p-3 aria-pressed:bg-zinc-200"><Icon aria-hidden="true" size={20} /></button>)}
-          <button type="button" aria-pressed={styling} aria-controls="uf-heading-style-panel" onClick={() => setStyling((value) => !value)}
+              onClick={() => { setPanel("reader"); setViewport(value); }} className="min-h-11 min-w-11 rounded p-3 aria-pressed:bg-zinc-200"><Icon aria-hidden="true" size={20} /></button>)}
+          <button type="button" aria-pressed={styling} aria-controls="uf-heading-style-panel" onClick={() => { setPanel("reader"); setStyling((value) => !value); }}
             className="flex min-h-11 items-center gap-1.5 rounded px-3 text-sm font-semibold aria-pressed:bg-zinc-200"><Type aria-hidden="true" size={18} />제목 스타일</button>
           <button autoFocus type="button" aria-label="미리보기 닫기" title="닫기" onClick={onClose} className="min-h-11 min-w-11 p-3"><X aria-hidden="true" size={20} /></button>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      {panel === 'placement' && <EditorialPlacementPreview meta={meta} index={index} html={frameDocument?.querySelector('.tiptap')?.innerHTML || ''} />}
+      <div className={panel === 'reader' ? "flex min-h-0 flex-1 flex-col md:flex-row" : "hidden"}>
       {styling && (
         <aside id="uf-heading-style-panel" aria-label="제목 스타일" className="uf-heading-panel order-last max-h-[45vh] shrink-0 overflow-auto border-t border-zinc-300 md:order-none md:max-h-none md:w-[300px] md:border-r md:border-t-0">
           <HeadingStyleControls value={meta.headingStyle} viewport={viewport} onChange={onHeadingStyleChange} />
