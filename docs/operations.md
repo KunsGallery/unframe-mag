@@ -146,3 +146,18 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
   `FIREBASE_CLI_AUTH_MODULE=<firebase-tools>/lib/auth.js node scripts/backfill-save-counts.mjs` (점검만),
   결과를 확인한 뒤 끝에 `apply`를 붙여 적용합니다. 다시 실행하면 처음부터 다시 셉니다.
 - `saves` 값이 없는 글은 저장 수 줄을 숨깁니다.
+
+## 인스타 캐러셀 (2026-12)
+
+관리자가 발행된 기사 화면의 `INSTAGRAM CAROUSEL` 버튼으로 캐러셀(6~8장), 게시글 본문, 해시태그를 만듭니다. 처음 만들 때와 "이 장만 다시 쓰기"에만 AI를 부르고, 나머지 편집은 브라우저 안에서만 처리합니다(비용 없음).
+
+- **배포 순서:** 규칙을 먼저 배포한 뒤(`npx firebase-tools@14 deploy --only firestore:rules --project uarchive-8e437`) 코드를 배포합니다. 규칙이 없으면 저장과 AI 호출이 모두 거절됩니다.
+- **Netlify 환경 변수** (Site configuration → Environment variables, Scope는 Functions):
+  - `ANTHROPIC_API_KEY` — 매거진 전용 Anthropic 키. "Contains secret values"로 저장하고, 절대 `VITE_`로 시작하는 이름을 쓰지 않습니다. 없으면 AI를 부르지 않고 기사에서 뽑은 예시 결과를 돌려주며, 화면에 노란 "예시 결과" 안내가 뜹니다.
+  - `CAROUSEL_AI_MODEL` — 선택. 기본 `claude-opus-5-5`. 더 싸게 쓰려면 `claude-sonnet-5-5`(비용 약 절반).
+  - `CAROUSEL_AI_DAILY_LIMIT` — 선택. 하루(한국 시간) AI 호출 상한, 기본 40회.
+- **비용(Opus 5.5 기준):** 전체 생성 1회 약 100~150원, 한 장 다시 쓰기 1회 약 20~40원. 호출할 때마다 화면 위에 이번 호출의 대략적인 비용이 표시됩니다.
+- **데이터:** 캐러셀은 `instagramCarousels/{editionNo}`, 하루 사용 횟수는 `carouselAiUsage/{YYYY-MM-DD}`의 `count`. 둘 다 관리자만 읽고 씁니다. 상한을 당일 풀어야 하면 그날 문서의 `count`를 낮춥니다.
+- **권한 확인 방식:** 함수(`/api/instagram-carousel`)는 요청자의 Firebase 로그인 토큰으로 `instagramCarousels`를 읽어 보고, 규칙이 허용할 때만 진행합니다. 관리자 목록은 `firestore.rules`의 것을 그대로 따릅니다.
+- **사진:** Cloudinary 사진만 카드에 그릴 수 있습니다. `unframe-media` 워커와 imgbb 주소는 브라우저 보안(CORS) 때문에 캔버스로 불러올 수 없어 이미지 선택에서 "불가"로 표시되고, 사진 장은 글자 장으로 그려집니다.
+- **장애 시:** 함수 로그는 Netlify → Logs → Functions → `instagram-carousel`. 로그에는 토큰이나 키가 남지 않고 오류 종류와 상태 코드만 남습니다.
