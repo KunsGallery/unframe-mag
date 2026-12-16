@@ -54,12 +54,18 @@ function flat(ctx, color) {
   ctx.fillRect(0, 0, CAROUSEL_SIZE.width, CAROUSEL_SIZE.height);
 }
 
-function brandRow(ctx, { category, categoryNumber, color }) {
+// Matches the article page: the category, then the article's own number ("No.018").
+export function carouselMeta(category, editionNo) {
+  const number = editionNo == null ? '' : String(editionNo).trim();
+  return [String(category || '').trim(), number ? `No.${number}` : ''].filter(Boolean).join('  ·  ').toUpperCase();
+}
+
+function brandRow(ctx, { category, editionNo, color }) {
   ctx.fillStyle = color;
   setFont(ctx, 40, 900, 'italic');
   ctx.textAlign = 'left';
   ctx.fillText('U#', MARGIN, TOP);
-  const meta = [category, categoryNumber ? `No.${categoryNumber}` : ''].filter(Boolean).join('  ·  ').toUpperCase();
+  const meta = carouselMeta(category, editionNo);
   if (meta) {
     setFont(ctx, 24, 700);
     ctx.globalAlpha = 0.85;
@@ -186,7 +192,7 @@ function drawOutroSlide(ctx, { slide, title }) {
  * Draws one slide. `image` is a decoded, CORS-clean image or null; a photo slide
  * without one is drawn as a text slide, a cover without one on the brand colour.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', categoryNumber = null } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', editionNo = null } = {}) {
   const layout = effectiveLayout(slide, image);
   const data = { slide: slide || {}, image, title };
   ctx.save();
@@ -199,7 +205,7 @@ export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = nu
   else if (layout === 'quote') { flat(ctx, PAPER); chrome = INK; }
   else flat(ctx, BRAND);
 
-  brandRow(ctx, { category, categoryNumber, color: chrome });
+  brandRow(ctx, { category, editionNo, color: chrome });
   if (layout === 'cover') drawCoverSlide(ctx, data);
   else if (layout === 'photo') drawPhotoSlide(ctx, data);
   else if (layout === 'quote') drawQuoteSlide(ctx, data);

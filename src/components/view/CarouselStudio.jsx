@@ -1,7 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Download, Plus, Save, Share, Sparkles, Trash2 } from "lucide-react";
 import CarouselSlideEditor from "./CarouselSlideEditor";
-import { useCategoryNumber } from "../../hooks/useCategoryNumber";
 import { loadCarousel, requestCarouselAi, saveCarousel } from "../../lib/carouselApi";
 import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, resolveSlideImage } from "../../lib/carouselCanvas";
 import {
@@ -50,7 +49,7 @@ function GenerateOptions({ options, recommended, onChange, disabled }) {
   );
 }
 
-function SlideCanvas({ slide, index, total, assets, article, categoryNumber, scale = 1, label }) {
+function SlideCanvas({ slide, index, total, assets, article, scale = 1, label }) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -64,9 +63,9 @@ function SlideCanvas({ slide, index, total, assets, article, categoryNumber, sca
       image: resolveSlideImage(slide, assets),
       title: article.title || "",
       category: article.category || "",
-      categoryNumber,
+      editionNo: article.editionNo ?? null,
     });
-  }, [slide, index, total, assets, article, categoryNumber, scale]);
+  }, [slide, index, total, assets, article, scale]);
   return <canvas ref={ref} role="img" aria-label={label} />;
 }
 
@@ -91,7 +90,6 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   const dialog = useRef(null);
   const heading = useId();
   const editionNo = String(article.editionNo);
-  const categoryNumber = useCategoryNumber(article);
   const bodyImages = useMemo(() => extractArticleImages(article.contentHTML), [article.contentHTML]);
   const coverUrl = getCoverImageUrl(article, { width: 400 }) || "";
   const recommendedRange = useMemo(() => recommendSlideRange(articlePlainText(article.contentHTML, Infinity).length), [article.contentHTML]);
@@ -216,7 +214,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     for (const [index, slide] of slides.entries()) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", categoryNumber: categoryNumber.value });
+      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", editionNo: article.editionNo ?? null });
       const blob = await canvasToBlob(canvas);
       files.push(new File([blob], carouselFileName(editionNo, index), { type: "image/png" }));
     }
@@ -279,7 +277,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 {slides.map((slide, index) => (
                   <li key={slide.id} className={slide.id === selected.id ? "is-selected" : undefined}>
                     <button type="button" className="uf-carousel-thumb" aria-pressed={slide.id === selected.id} onClick={() => setSelectedId(slide.id)}>
-                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} categoryNumber={categoryNumber.value} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
+                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
                       {rewritingId === slide.id ? <span className="uf-carousel-thumb__busy">다시 쓰는 중</span> : null}
                       {findBaitPhrases(`${slide.heading} ${slide.body}`).length ? <span className="uf-carousel-thumb__warn" title="낚시형 표현이 있어요">!</span> : null}
                     </button>
@@ -298,7 +296,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
               </ol>
 
               <div className="uf-carousel-stage">
-                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article} categoryNumber={categoryNumber.value} label={`${selectedIndex + 1}번 장 미리보기`} />
+                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article} label={`${selectedIndex + 1}번 장 미리보기`} />
                 {!assets.ready ? <span className="uf-share-card__loading">사진과 글꼴을 불러오는 중…</span> : null}
               </div>
 
