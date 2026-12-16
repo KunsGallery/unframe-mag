@@ -43,7 +43,7 @@ test('every layout draws its text and the page counter, with or without an image
   for (const layout of LAYOUTS) {
     for (const image of [null, { width: 1600, height: 1000 }]) {
       const ctx = recorder();
-      drawCarouselSlide(ctx, { slide: { layout, heading: '제목입니다', body: '본문 문장입니다', imageIndex: null }, index: 1, total: 7, image, title: '기사 제목', category: 'REVIEW', editionNo: '018' });
+      drawCarouselSlide(ctx, { slide: { layout, heading: '제목입니다', body: '본문 문장입니다', imageIndex: null }, index: 1, total: 7, image, title: '기사 제목', category: 'REVIEW', categoryNumber: 3 });
       assert.ok(ctx.texts.includes('2/7'), `${layout} counter`);
       assert.ok(ctx.texts.some((t) => t.includes('본문') || t.includes('제목입니다')), `${layout} text`);
       if (image && (layout === 'cover' || layout === 'photo')) assert.equal(ctx.images[0], image, `${layout} image`);
@@ -73,7 +73,7 @@ test('carouselFileName pads', () => {
 test('every slide draws the category and article number in the top row', () => {
   for (const layout of LAYOUTS) {
     const ctx = recorder();
-    drawCarouselSlide(ctx, { slide: { layout, heading: 'h', body: 'b', imageIndex: null }, index: 0, total: 3, title: 'T', category: 'Review', editionNo: '018' });
-    assert.ok(ctx.texts.some((entry) => entry === 'REVIEW  ·  NO.018'), layout);
+    drawCarouselSlide(ctx, { slide: { layout, heading: 'h', body: 'b', imageIndex: null }, index: 0, total: 3, title: 'T', category: 'Review', categoryNumber: 3, editionNo: '018' });
+    assert.ok(ctx.texts.some((entry) => entry === 'REVIEW  ·  NO.3'), layout);
   }
 });

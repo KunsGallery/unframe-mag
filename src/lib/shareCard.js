@@ -85,10 +85,10 @@ export function drawLines(ctx, lines, x, y, lineHeight) {
   return y + lines.length * lineHeight;
 }
 
-// The line shown in the top-right of cards, matching the article page: the
-// category, then the article's own number ("REVIEW  ·  NO.018").
-export function articleMeta(category, editionNo) {
-  const number = editionNo == null ? "" : String(editionNo).trim();
+// The line shown in the top-right of cards: the category, then the article's
+// number within that category ("REVIEW  ·  NO.3"). Not the site-wide editionNo.
+export function articleMeta(category, categoryNumber) {
+  const number = categoryNumber == null ? "" : String(categoryNumber).trim();
   return [String(category || "").trim(), number ? `No.${number}` : ""].filter(Boolean).join("  ·  ").toUpperCase();
 }
 
@@ -97,7 +97,7 @@ export function articleMeta(category, editionNo) {
  * Layout: brand row at the top, quote and title anchored to the bottom (photo)
  * or centred (text), site footer last.
  */
-export function drawShareCard(ctx, { format = "post", style = "text", quote = "", title = "", editionNo = null, category = "", image = null } = {}) {
+export function drawShareCard(ctx, { format = "post", style = "text", quote = "", title = "", categoryNumber = null, category = "", image = null } = {}) {
   const spec = SHARE_CARD_FORMATS[format] || SHARE_CARD_FORMATS.post;
   const { width, height, safeTop, safeBottom } = spec;
   const usePhoto = style === "photo" && !!image;
@@ -131,7 +131,7 @@ export function drawShareCard(ctx, { format = "post", style = "text", quote = ""
   ctx.fillText("U#", MARGIN, top);
   ctx.font = `700 24px ${FONT}`;
   ctx.globalAlpha = 0.85;
-  const meta = articleMeta(category, editionNo);
+  const meta = articleMeta(category, categoryNumber);
   ctx.textAlign = "right";
   ctx.fillText(meta, width - MARGIN, top + 10);
   ctx.textAlign = "left";

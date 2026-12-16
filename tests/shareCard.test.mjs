@@ -68,20 +68,20 @@ test('drawShareCard falls back to the text design without an image', () => {
   assert.equal(calls.some(([kind]) => kind === 'drawImage'), false);
 });
 
-test('share card displays the category and the article number from the article page', () => {
+test('share card displays the category position rather than the site-wide edition number', () => {
   const { ctx, calls } = fakeContext();
-  drawShareCard(ctx, { category: 'Essay', editionNo: '012' });
-  assert.ok(calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY  ·  NO.012'));
+  drawShareCard(ctx, { category: 'Essay', categoryNumber: 3, editionNo: 12 });
+  assert.ok(calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY  ·  NO.3'));
   const fallback = fakeContext();
-  drawShareCard(fallback.ctx, { category: 'Essay' });
+  drawShareCard(fallback.ctx, { category: 'Essay', editionNo: 12 });
   assert.ok(fallback.calls.some(([kind, text]) => kind === 'fillText' && text === 'ESSAY'));
 });
 
 test('articleMeta joins category and number, skipping what is missing', () => {
-  assert.equal(articleMeta('Review', '018'), 'REVIEW  ·  NO.018');
+  assert.equal(articleMeta('Review', '3'), 'REVIEW  ·  NO.3');
   assert.equal(articleMeta('Interview', 7), 'INTERVIEW  ·  NO.7');
   assert.equal(articleMeta('Review', null), 'REVIEW');
-  assert.equal(articleMeta('', '018'), 'NO.018');
+  assert.equal(articleMeta('', 3), 'NO.3');
   assert.equal(articleMeta('', ''), '');
 });
 

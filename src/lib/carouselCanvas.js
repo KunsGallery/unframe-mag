@@ -54,12 +54,12 @@ function flat(ctx, color) {
   ctx.fillRect(0, 0, CAROUSEL_SIZE.width, CAROUSEL_SIZE.height);
 }
 
-function brandRow(ctx, { category, editionNo, color }) {
+function brandRow(ctx, { category, categoryNumber, color }) {
   ctx.fillStyle = color;
   setFont(ctx, 40, 900, 'italic');
   ctx.textAlign = 'left';
   ctx.fillText('U#', MARGIN, TOP);
-  const meta = articleMeta(category, editionNo);
+  const meta = articleMeta(category, categoryNumber);
   if (meta) {
     setFont(ctx, 24, 700);
     ctx.globalAlpha = 0.85;
@@ -186,7 +186,7 @@ function drawOutroSlide(ctx, { slide, title }) {
  * Draws one slide. `image` is a decoded, CORS-clean image or null; a photo slide
  * without one is drawn as a text slide, a cover without one on the brand colour.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', editionNo = null } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', categoryNumber = null } = {}) {
   const layout = effectiveLayout(slide, image);
   const data = { slide: slide || {}, image, title };
   ctx.save();
@@ -199,7 +199,7 @@ export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = nu
   else if (layout === 'quote') { flat(ctx, PAPER); chrome = INK; }
   else flat(ctx, BRAND);
 
-  brandRow(ctx, { category, editionNo, color: chrome });
+  brandRow(ctx, { category, categoryNumber, color: chrome });
   if (layout === 'cover') drawCoverSlide(ctx, data);
   else if (layout === 'photo') drawPhotoSlide(ctx, data);
   else if (layout === 'quote') drawQuoteSlide(ctx, data);

@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { db } from "../../firebase/config";
+import { useCategoryPosition } from "../../hooks/useCategoryPosition";
 import { toMillis } from "../../lib/relativeTime";
 import { ARCHIVE_CATEGORIES } from "../../constants/categories";
 
@@ -9,24 +7,6 @@ const formatDateTime = (millis) => new Intl.DateTimeFormat("ko-KR", {
 }).format(millis);
 const formatCount = (value) => Number(value || 0).toLocaleString("ko-KR");
 const categoryLabel = (key) => ARCHIVE_CATEGORIES.find((item) => item.key === key)?.label || key;
-
-// Position among published articles of the same category, read from the card summaries.
-function useCategoryPosition(category, sortIndex) {
-  const [position, setPosition] = useState(null);
-  useEffect(() => {
-    if (!category || !Number.isFinite(Number(sortIndex))) return undefined;
-    let alive = true;
-    getDocs(query(collection(db, "articleSummaries"), where("category", "==", category)))
-      .then((snap) => {
-        const indexes = snap.docs.map((entry) => Number(entry.data().sortIndex)).filter(Number.isFinite);
-        const rank = indexes.filter((value) => value <= Number(sortIndex)).length;
-        if (alive && rank) setPosition({ key: `${category}:${sortIndex}`, rank, total: indexes.length });
-      })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [category, sortIndex]);
-  return position?.key === `${category}:${sortIndex}` ? position : null;
-}
 
 function Row({ label, children }) {
   return (
@@ -39,7 +19,7 @@ function Row({ label, children }) {
 
 // Right-hand column of the editor box: facts about this article.
 export default function ArticleInfoPanel({ article, likeCount, saveCount }) {
-  const position = useCategoryPosition(article?.category, article?.sortIndex);
+  const position = useCategoryPosition(article);
   const created = toMillis(article?.createdAt);
   const updated = toMillis(article?.updatedAt);
   // Only mention an edit made at least a day after writing.
@@ -54,7 +34,7 @@ export default function ArticleInfoPanel({ article, likeCount, saveCount }) {
         {article?.category ? (
           <Row label="카테고리">
             {categoryLabel(article.category)}
-            {position ? <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-medium">· {position.total}개 중 {position.rank}번째 글</span> : null}
+            {position.rank ? <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-medium">· {position.total}개 중 {position.rank}번째 글</span> : null}
           </Row>
         ) : null}
         <Row label="좋아요">{formatCount(likeCount ?? article?.likes)}</Row>
