@@ -1,3 +1,4 @@
+import { DEFAULT_RELATED_CARDS } from "../lib/relatedPlaylist";
 import ExhibitionWorkboard from "../components/editor/ExhibitionWorkboard";
 import usePublicArticleIndex from "../hooks/usePublicArticleIndex";
 import { exhibitionEditorOptions } from "../lib/exhibitionEditions";
@@ -94,6 +95,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
   const [exhibitionTitle, setExhibitionTitle] = useState("");
   const [exhibitionArtist, setExhibitionArtist] = useState("");
   const [relatedEditionNos, setRelatedEditionNos] = useState([]);
+  const [relatedCards, setRelatedCards] = useState(DEFAULT_RELATED_CARDS);
   const [excerpt, setExcerpt] = useState("");
   const [headingStyle, setHeadingStyle] = useState({});
   const [tags, setTags] = useState([]);
@@ -176,7 +178,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
     recovery: recoveryCandidate,
     setIsDirty: setDraftDirty,
   } = draftsApi;
-  const currentMeta = { title, subtitle, excerpt, tags, headingStyle, category, cover, coverMedium, relatedEditionNos, exhibitionTitle, exhibitionArtist, author: authorName, authorEmail };
+  const currentMeta = { title, subtitle, excerpt, tags, headingStyle, category, cover, coverMedium, relatedEditionNos, relatedCards, exhibitionTitle, exhibitionArtist, author: authorName, authorEmail };
   const currentMetaRef = useRef(currentMeta);
   // 이벤트/타이머 핸들러가 항상 최신 메타를 읽도록 렌더 중에 갱신합니다(기존 동작 유지).
   // eslint-disable-next-line react-hooks/refs
@@ -226,6 +228,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
       cover,
       coverMedium,
       relatedEditionNos,
+      relatedCards,
       exhibitionTitle,
       exhibitionArtist,
       excerpt,
@@ -234,7 +237,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
       author: authorName,
       authorEmail,
     });
-  }, [runAutosave, title, subtitle, excerpt, tags, headingStyle, category, cover, coverMedium, relatedEditionNos, exhibitionTitle, exhibitionArtist, authorName, authorEmail]);
+  }, [runAutosave, title, subtitle, excerpt, tags, headingStyle, category, cover, coverMedium, relatedEditionNos, relatedCards, exhibitionTitle, exhibitionArtist, authorName, authorEmail]);
 
   useEffect(() => {
     if (!editor || !editorReady) return;
@@ -254,6 +257,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
           setCover,
           setCoverMedium,
           setRelatedEditionNos,
+          setRelatedCards,
           setExcerpt,
           setTags,
           setHeadingStyle,
@@ -302,7 +306,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
   }, []);
 
   const editingDisabled = draftsApi.isSaving || draftsApi.isDraftLoading || !!recoveryCandidate;
-  const setters = { setTitle, setSubtitle, setCategory, setCover, setCoverMedium, setRelatedEditionNos, setExcerpt, setTags, setHeadingStyle, setExhibitionTitle, setExhibitionArtist };
+  const setters = { setTitle, setSubtitle, setCategory, setCover, setCoverMedium, setRelatedEditionNos, setRelatedCards, setExcerpt, setTags, setHeadingStyle, setExhibitionTitle, setExhibitionArtist };
   const openPanel = (tab) => { setPanelTab(tab); setPanelOpen(true); setFocusMode(false); };
   const saveCurrent = async () => {
     const saved = await draftsApi.saveDraft({ markClean: true }, currentMetaRef.current);
@@ -510,6 +514,8 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
                 exhibitionOptions={exhibitionOptions}
                 exhibitionArtist={exhibitionArtist}
                 setExhibitionArtist={setExhibitionArtist}
+                relatedCards={relatedCards}
+                setRelatedCards={setRelatedCards}
                 relatedEditionNos={relatedEditionNos}
                 setRelatedEditionNos={setRelatedEditionNos}
                 selfEditionNo={editorDocMeta?.sourceEditionNo || editorDocMeta?.editionNo || ""}
@@ -533,7 +539,7 @@ export default function EditorPage({ isDarkMode, onToast, user, role = "user" })
           setShowChecks(false);
           if (typeof issue.position === "number") { if (!isDesktopEditor) setPanelOpen(false); focusEditorBlock(editor, issue.position); }
           else if (issue.field === "title") titleRef.current?.focus();
-          else if (issue.field === "cover" || issue.field === "exhibition") openPanel("document");
+          else if (issue.field === "cover" || issue.field === "exhibition" || issue.field === "relatedCards") openPanel("document");
           else if (issue.field === "excerpt") { openPanel("document"); requestAnimationFrame(() => requestAnimationFrame(() => excerptRef.current?.focus())); }
         }} onPublish={async () => { const success = await draftsApi.publish(currentMetaRef.current); if (success) setShowChecks(false); return success; }} />}
       </Suspense>

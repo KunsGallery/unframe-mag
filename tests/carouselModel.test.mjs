@@ -13,6 +13,7 @@ import {
   formatHashtags,
   insertSlide,
   moveSlide,
+  normalizeBackground,
   normalizeCarousel,
   normalizeHashtags,
   normalizeSlide,
@@ -141,4 +142,17 @@ test('applyMagazineCta puts the magazine line only on the outro and the caption 
   const noOutro = applyMagazineCta({ ...carousel, slides: carousel.slides.slice(0, 2) });
   assert.equal(noOutro.slides.at(-1).layout, 'outro');
   assert.equal(noOutro.slides.at(-1).body, MAGAZINE_CTA_LINE);
+});
+
+test('saved backgrounds survive normalizing and reordering; legacy slides get safe defaults', () => {
+  const background = { x: 0, y: 64.123, zoom: 150, effect: 'vignette' };
+  const { slides } = normalizeCarousel({ slides: [
+    { id: 'a', layout: 'quote', imageIndex: 0, background },
+    { id: 'b', layout: 'text', imageIndex: null },
+  ] }, { imageCount: 1 });
+  assert.deepEqual(moveSlide(slides, 0, 1)[1].background, background);
+  assert.deepEqual(slides[1].background, { x: 50, y: 50, zoom: 115, effect: 'shade' });
+  assert.deepEqual(normalizeBackground({ x: -1, y: 102, zoom: 900, effect: '__proto__', url: 'reject' }),
+    { x: 0, y: 100, zoom: 200, effect: 'shade' });
+  assert.deepEqual(normalizeBackground({ x: Infinity, y: null, zoom: '130', effect: 'invalid' }), slides[1].background);
 });

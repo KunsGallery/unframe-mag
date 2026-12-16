@@ -1,5 +1,6 @@
+import { relatedPlaylistLink } from "./relatedPlaylist.js";
 import { exhibitionPublicationHints } from "./exhibitionEditions.js";
-import { buildSpotifyEmbed, buildYouTubeEmbed } from './ufEmbed.js';
+import { playableMusicLink } from './ufEmbed.js';
 import { hasShareDescription } from './shareMeta.js';
 
 const filled = (value) => typeof value === 'string' && !!value.trim();
@@ -50,8 +51,8 @@ export function publicationChecks({ title, subtitle, excerpt, cover, coverMedium
     }
     if (['ufPlaylist', 'ufPodcast'].includes(node.type)) {
       const url = attrs.url || attrs.embedUrl;
-      if (filled(url) && (buildSpotifyEmbed(url) || buildYouTubeEmbed(url))) hasBody = true;
-      else add('invalid-link', 'warning', 'Spotify 또는 YouTube 링크를 확인해 주세요.', 'body', position, { href: url || '' });
+      if (filled(url) && playableMusicLink(url)) hasBody = true;
+      else add('invalid-link', 'warning', 'Spotify, YouTube 또는 UP 링크를 확인해 주세요.', 'body', position, { href: url || '' });
     }
     if (node.type === 'ufPoll' && filled(attrs.question)) hasBody = true;
     let size = 0;
@@ -68,6 +69,9 @@ export function publicationChecks({ title, subtitle, excerpt, cover, coverMedium
   if (!hasShareDescription({ subtitle, excerpt }))
     add('missing-description', 'warning', '공유 미리보기에 보일 부제목이나 요약문을 입력해 주세요.', 'excerpt');
   for (const issue of exhibitionPublicationHints({ ...meta, subtitle })) add(issue.code, 'warning', issue.message, 'exhibition');
+  if (typeof meta.relatedCards?.url === 'string' && meta.relatedCards.url.trim() && !relatedPlaylistLink(meta.relatedCards.url)) {
+    add('invalid-related-playlist', 'warning', '플레이리스트 주소를 확인해 주세요. 주소가 맞지 않으면 카드가 표시되지 않아요.', 'relatedCards');
+  }
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');
   return { issues, errors, warnings, canPublish: errors.length === 0 };

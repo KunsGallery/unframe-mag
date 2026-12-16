@@ -1,5 +1,6 @@
 // Link cards: ask for a URL, read its preview through /api/link-preview, insert a ufLinkCard.
 import { requestEditorInput, withLinkScheme } from "./editorInput.js";
+import { playableMusicLink } from "./ufEmbed.js";
 import { isPublicationLinkValid } from "./publicationChecks.js";
 
 const hostOf = (value) => { try { return new URL(value).hostname.replace(/^www\./, ""); } catch { return ""; } };
@@ -35,6 +36,8 @@ export async function insertLinkCard(editor, { onToast } = {}) {
   });
   if (!value || editor.isDestroyed) return false;
   const url = withLinkScheme(value);
+  const source = playableMusicLink(url);
+  if (source) return editor.chain().focus().insertUfPlaylist({ url: source.url }).run();
   const at = editor.state.selection.from;
   onToast?.("링크 정보를 불러오는 중…");
   let attrs;

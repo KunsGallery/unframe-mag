@@ -1,0 +1,40 @@
+.uf-music, .uf-music-convert {
+  --line: color-mix(in srgb, currentColor 20%, transparent);
+  font: 500 14px/1.5 "Pretendard", system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+  color: var(--uf-text, inherit);
+  overflow-wrap: anywhere;
+}
+.uf-music { margin: 2rem 0; min-width: 0; }
+.uf-music-settings, .uf-music-track, .uf-music-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.uf-music-settings { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.uf-music-address, .uf-music-options, .uf-music-label, .uf-music-options label { display: flex; align-items: center; gap: 6px; }
+.uf-music :is(button, select, input:not([type=checkbox])), .uf-music-convert {
+  min-height: 36px; min-width: 0; padding: 5px 8px; max-width: 100%; background: var(--uf-bg, white); color: inherit;
+  border: 1px solid var(--line); border-radius: 7px; font-size: 13px; white-space: nowrap;
+}
+.uf-music :is(button, select), .uf-music-convert { cursor: pointer; }
+.uf-music :is(button, select, input):focus-visible, .uf-music-convert:focus-visible {
+  outline: 2px solid #4486d9; outline-offset: 1px;
+}
+.uf-music-convert { display: block; margin: 8px 0; }
+.uf-music-address input { flex: 1; width: 0; }
+.uf-music-options { flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+.uf-music-options input[type=number] { width: 72px; }
+.uf-music [role=alert] { color: #cc4c38; }
+.uf-music-player { width: 100%; container-type: inline-size; }
+.uf-music-player[data-size=small] { max-width: 330px; }
+.uf-music-player[data-size=medium] { max-width: 510px; }
+.uf-music-player[data-align=center] { margin-inline: auto; }
+.uf-music-player[data-align=right] { margin-left: auto; }
+.uf-music-player .uf-music-label { justify-content: space-between; flex-wrap: wrap; font-size: 13px; }
+.uf-music-label span { font-weight: 650; }
+.uf-music-player .uf-music-label a { color: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.uf-music-player iframe { border-radius: 12px; }
+.uf-music-track { padding: 16px; border-radius: 16px; background: color-mix(in srgb, #004aad 7%, transparent); gap: 4px; }
+.uf-music-track strong { font-size: 18px; line-height: 1.32; }
+.uf-music-track select { margin-bottom: 8px; }
+.uf-music-track audio { width: 100%; min-width: 0; margin-top: 8px; }
+.uf-music-track button { justify-self: start; margin-top: 6px; }
+@container (width < 200px) { .uf-music-player iframe { display: none; } }

@@ -596,7 +596,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         <ParentArticleLink parent={relations.parent} />
         <ArticleBody ref={bodyRef} article={article} editor={editor} onShareQuote={openShare} />
 
-        <RelatedArticles parent={relations.parent} items={relations.items} />
+        <RelatedArticles parent={relations.parent} items={relations.items} relatedCards={article.relatedCards} />
 
         <EditorInfoBox
           article={article}

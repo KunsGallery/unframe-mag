@@ -1,0 +1,28 @@
+.uf-related-settings { display: grid; gap: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-top: 15px; padding-top: 12px; }
+.uf-related-settings legend { font-weight: 750; }
+.uf-related-settings-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.uf-related-settings select, .uf-related-settings input { min-width: 0; max-width: 100%; }
+.uf-related-grid { --uf-related-size: 21rem; --uf-related-mobile: 80%; display: flex; flex-wrap: wrap; align-items: stretch; gap: 1rem; margin-top: 1rem; }
+.uf-related-grid[data-size="compact"] { --uf-related-size: 15rem; --uf-related-mobile: 64%; }
+.uf-related-grid[data-size="large"] { --uf-related-size: 29rem; --uf-related-mobile: 100%; }
+.uf-related-grid[data-align="center"] { justify-content: center; }
+.uf-related-grid[data-align="end"] { justify-content: flex-end; }
+.uf-related-grid > a {
+  width: min(var(--uf-related-size), calc((100% - 1rem) / 2));
+  min-width: 0; aspect-ratio: 1; text-decoration: none;
+  display: flex; flex-direction: column; position: relative;
+}
+.uf-related-grid > a:focus-visible { outline: 3px solid #004aad; outline-offset: 3px; }
+.uf-related-grid > a > .uf-related-card-image { flex: 0 0 52%; aspect-ratio: auto; }
+.uf-related-grid > a > .uf-related-card-copy { min-height: 0; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.uf-related-playlist { padding: clamp(13px, 2.2vw, 25px); overflow: hidden; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 1rem; background: color-mix(in srgb, #004aad 6%, var(--uf-bg)); }
+.uf-related-playlist:hover { border-color: #004aad; }
+.uf-related-playlist__badge { display: grid; place-items: center; width: clamp(37px, 6vw, 68px); aspect-ratio: 1; border-radius: 50%; background: #004aad; color: #fff; flex: none; }
+.uf-related-playlist__badge svg { width: 51%; }
+.uf-related-playlist__meta { font-weight: 800; font-size: .71rem; margin-top: auto; padding-top: 9px; }
+.uf-related-playlist__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; font-size: clamp(.93rem, 2vw, 1.42rem); margin-block: 4px 8px; }
+.uf-related-playlist__action { display: inline-flex; align-items: center; gap: 3px; font-size: .76rem; text-decoration: underline; }
+@media (max-width: 440px) {
+  .uf-related-grid { gap: .65rem; }
+  .uf-related-grid > a { width: min(var(--uf-related-size), var(--uf-related-mobile)); }
+}

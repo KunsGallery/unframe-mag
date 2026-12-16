@@ -1,3 +1,6 @@
+import { ArrowUpRight, ListMusic } from "lucide-react";
+import { DEFAULT_RELATED_CARDS, normalizeRelatedCards, playlistCard, PLAYLIST_PROVIDERS } from "../../lib/relatedPlaylist";
+import "../../styles/related-cards.css";
 import { Link } from "react-router-dom";
 import { getCoverImageUrl } from "../../lib/imageUrl";
 
@@ -34,11 +37,11 @@ function RelatedCard({ article }) {
       className="group block overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 hover:border-[#004aad] transition-colors"
     >
       {cover && (
-        <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
+        <div className="uf-related-card-image aspect-[4/3] bg-zinc-100 dark:bg-zinc-900 overflow-hidden">
           <img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
         </div>
       )}
-      <div className="p-4">
+      <div className="uf-related-card-copy p-4">
         <div className="text-[10px] font-black uppercase tracking-[0.3em] text-zinc-500">
           {article.category || "ARTICLE"} · {editionLabel(article)}
         </div>
@@ -49,18 +52,30 @@ function RelatedCard({ article }) {
   );
 }
 
-export default function RelatedArticles({ parent, items }) {
-  if (!items.length && !parent) return null;
+function PlaylistCard({ playlist }) {
+  const provider = PLAYLIST_PROVIDERS[playlist.provider];
+  return <a className="uf-related-playlist" href={playlist.url} target="_blank" rel="noopener noreferrer">
+    <span className="uf-related-playlist__badge" aria-hidden="true"><ListMusic /></span>
+    <span className="uf-related-playlist__meta">{provider} · PLAYLIST</span>
+    <strong className="uf-related-playlist__title">{playlist.title}</strong>
+    <span className="uf-related-playlist__action">플레이리스트 열기 <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> (새 창)</span></span>
+  </a>;
+}
+
+export default function RelatedArticles({ parent, items = [], relatedCards }) {
+  const playlist = playlistCard(relatedCards);
+  if (!items.length && !parent && !playlist) return null;
   const cards = parent ? [parent, ...items] : items;
+  const layout = normalizeRelatedCards(relatedCards);
+  const custom = playlist || layout.size !== DEFAULT_RELATED_CARDS.size || layout.align !== DEFAULT_RELATED_CARDS.align;
+  const label = playlist ? (cards.length ? "함께 읽고 듣기" : "함께 듣는 플레이리스트") : parent ? "함께 읽는 글" : `함께 읽는 글 · ${items.length}`;
   return (
     <section className="mt-14" aria-labelledby="uf-related-heading">
-      <h4 id="uf-related-heading" className="text-sm font-black tracking-tight text-zinc-500 dark:text-zinc-400">
-        {parent ? "함께 읽는 글" : `함께 읽는 글 · ${items.length}`}
-      </h4>
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {cards.map((article) => (
-          <RelatedCard key={article.editionNo} article={article} />
-        ))}
+      <h4 id="uf-related-heading" className="text-sm font-black tracking-tight text-zinc-500 dark:text-zinc-400">{label}</h4>
+      <div className={custom ? "uf-related-grid" : "mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"}
+        data-size={custom ? layout.size : undefined} data-align={custom ? layout.align : undefined}>
+        {cards.map((article) => <RelatedCard key={article.editionNo} article={article} />)}
+        {playlist && <PlaylistCard playlist={playlist} />}
       </div>
     </section>
   );

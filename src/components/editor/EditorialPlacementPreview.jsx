@@ -1,3 +1,4 @@
+import { normalizeRelatedCards, playlistCard, RELATED_CARD_ALIGN, RELATED_CARD_SIZES } from "../../lib/relatedPlaylist";
 import { getCoverImageUrl } from '../../lib/imageUrl';
 import { estimateReadMinutes } from '../../lib/readingMeta';
 import { exhibitionOf } from '../../lib/exhibitionEditions';
@@ -7,6 +8,8 @@ import { ARTICLE_CATEGORIES } from '../../constants/categories';
 const typeName = (key) => ARTICLE_CATEGORIES.find((item) => item.key === key)?.label || key || '글';
 
 export default function EditorialPlacementPreview({ meta, index, html }) {
+  const playlist = playlistCard(meta.relatedCards);
+  const layout = normalizeRelatedCards(meta.relatedCards);
   const cover = getCoverImageUrl(meta, { width: 640 });
   const show = exhibitionOf(meta);
   const selected = normalizeRelatedEditionNos(meta.relatedEditionNos, meta.editionNo);
@@ -27,7 +30,8 @@ export default function EditorialPlacementPreview({ meta, index, html }) {
       <p>글을 발행하기 전에는 공개 목차에 표시되지 않아요.</p>
     </section>
     <section aria-label="연관 글 표시 순서">
-      <h3>연관 글 표시 순서</h3>
+      <h3>글 하단 카드</h3>
+      {playlist && <p>플레이리스트 · {playlist.title} / 크기 {RELATED_CARD_SIZES[layout.size]} / {RELATED_CARD_ALIGN[layout.align]} 정렬</p>}
       {index.loading && <p role="status">발행 글을 불러오고 있어요…</p>}
       {index.error && <p role="alert">연관 글 제목을 확인하지 못했어요. <button type="button" onClick={index.retry}>다시 시도</button></p>}
       {selected.length ? <ol>{selected.map((id) => <li key={id}>#{id} {byId.get(id)?.title || (!index.loading && !index.error ? '공개 목록에서 찾을 수 없는 글' : '')}</li>)}</ol> : <p>지정된 연관 글이 없어요.</p>}

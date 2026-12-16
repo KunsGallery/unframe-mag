@@ -83,6 +83,22 @@ export function extractArticleImages(contentHTML = '') {
   return images;
 }
 
+// Coordinates describe image movement, not focus: 0 = left/up, 100 = right/down.
+// A little overscan keeps both axes movable even when the image is already 4:5.
+export const BACKGROUND_EFFECTS = { shade: '어둡게', vignette: '비네팅', blur: '블러' };
+export const BACKGROUND_ZOOM = { min: 110, max: 200 };
+const bounded = (value, fallback, min = 0, max = 100) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+
+export function normalizeBackground(raw) {
+  return {
+    effect: typeof raw?.effect === 'string' && Object.hasOwn(BACKGROUND_EFFECTS, raw.effect) ? raw.effect : 'shade',
+    x: bounded(raw?.x, 50),
+    y: bounded(raw?.y, 50),
+    zoom: bounded(raw?.zoom, 115, BACKGROUND_ZOOM.min, BACKGROUND_ZOOM.max),
+  };
+}
+
 export function normalizeSlide(raw, { imageCount = 0 } = {}) {
   const source = raw && typeof raw === 'object' ? raw : {};
   const index = source.imageIndex;
@@ -93,6 +109,7 @@ export function normalizeSlide(raw, { imageCount = 0 } = {}) {
     heading: clip(source.heading, CAROUSEL_LIMITS.heading),
     body: clip(source.body, CAROUSEL_LIMITS.body),
     imageIndex: validImage ? index : null,
+    background: normalizeBackground(source.background),
   };
 }
 

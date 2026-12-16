@@ -666,7 +666,7 @@ export default function EditorToolbar({ editor, isDarkMode, onToast }) {
 
               <ToolbarIconButton
                 icon={Music}
-                label="플레이리스트"
+                label="음악 · 플레이리스트"
                 onClick={() => insertEmbed("playlist")}
               />
 

@@ -1,4 +1,5 @@
 // src/tiptap/nodes/UfPodcast.js
+import { musicAttributes } from "../extensions/musicLinks";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import UfEmbedNodeView from "../../components/embed/UfEmbedNodeView";
@@ -13,6 +14,7 @@ export const UfPodcast = Node.create({
   addAttributes() {
     return {
       kind: { default: "podcast" },
+      ...musicAttributes,
       url: { default: "" },
       embedUrl: { default: "" },
       height: { default: defaultEmbedHeight("podcast") },
@@ -51,7 +53,10 @@ export const UfPodcast = Node.create({
             type: this.name,
             attrs: {
               kind: "podcast",
-              url: url || "",
+              url: r?.url || url,
+              size: opts.size || "full",
+              align: opts.align || "center",
+              autoplay: opts.autoplay === true,
               embedUrl: r?.ok ? r.embedUrl : "",
               height: Number(opts.height || defaultEmbedHeight("podcast")),
               theme,

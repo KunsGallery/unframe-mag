@@ -1,3 +1,5 @@
+import RelatedCardsSettings from "./RelatedCardsSettings";
+import "../../styles/related-cards.css";
 import { canonicalExhibitionArtist } from "../../lib/exhibitionEditions";
 import { Trash2 } from "lucide-react";
 import UploadButton from "./UploadButton";
@@ -34,6 +36,8 @@ export default function EditorDocumentSettings({
   setExhibitionTitle,
   exhibitionArtist,
   setExhibitionArtist,
+  relatedCards,
+  setRelatedCards,
   relatedEditionNos,
   setRelatedEditionNos,
   selfEditionNo,
@@ -76,6 +80,7 @@ export default function EditorDocumentSettings({
       <SharePreviewCard title={title} subtitle={subtitle} excerpt={excerpt} cover={cover} coverMedium={coverMedium} />
       <RelatedArticlesPicker db={db} value={relatedEditionNos} selfEditionNo={selfEditionNo} disabled={editingDisabled}
         onChange={(next) => { setRelatedEditionNos(next); setDraftDirty(true); }} />
+      <RelatedCardsSettings value={relatedCards} disabled={editingDisabled} onChange={(next) => { setRelatedCards(next); setDraftDirty(true); }} />
     </section>
   );
 }

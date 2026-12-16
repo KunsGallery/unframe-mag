@@ -1,5 +1,6 @@
 // Instagram carousel slides (1080×1350), drawn with the same type and brand rules as the share card.
-import { articleMeta, clampLines, drawCover, drawLines, fitText, wrapText } from './shareCard.js';
+import { normalizeBackground } from './carouselModel.js';
+import { clampLines, drawLines, fitText, wrapText } from './shareCard.js';
 
 export const CAROUSEL_SIZE = { width: 1080, height: 1350 };
 
@@ -24,8 +25,8 @@ export function effectiveLayout(slide, image) {
   return layout === 'photo' && !image ? 'text' : layout;
 }
 
-export function carouselFileName(editionNo, index) {
-  return `unframe-${editionNo || 'article'}-carousel-${String(index + 1).padStart(2, '0')}.png`;
+export function carouselFileName(index) {
+  return `unframe-carousel-${String(index + 1).padStart(2, '0')}.png`;
 }
 
 const setFont = (ctx, size, weight = 700, style = '') => { ctx.font = `${style ? `${style} ` : ''}${weight} ${size}px ${FONT}`; };
@@ -38,15 +39,80 @@ function fixedLines(ctx, text, { size, weight = 700, maxLines, width = INNER }) 
   return clampLines(measure, wrapText(measure, text, width), maxLines, width);
 }
 
-function photoBackground(ctx, image, stops) {
+const BLUR_RADIUS = 7;
+
+// Shared by the pointer controls, thumbnail, full-size preview and PNG export.
+// Keep blur kernels inside the source even at the extremes of a drag.
+export function backgroundFrame(image, settings) {
   const { width, height } = CAROUSEL_SIZE;
-  ctx.fillStyle = INK;
-  ctx.fillRect(0, 0, width, height);
-  drawCover(ctx, image, width, height);
-  const shade = ctx.createLinearGradient(0, 0, 0, height);
-  stops.forEach(([at, alpha]) => shade.addColorStop(at, `rgba(0,0,0,${alpha})`));
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, width, height);
+  const { zoom, x, y } = normalizeBackground(settings);
+  const bleed = 3 * BLUR_RADIUS; // Switching effects should not shift a finished crop.
+  const scale = Math.max(width / image.width, height / image.height) * zoom / 100;
+  const w = image.width * scale;
+  const h = image.height * scale;
+  const travelX = w - width - 2 * bleed;
+  const travelY = h - height - 2 * bleed;
+  return { left: -bleed - travelX * (1 - x / 100), top: -bleed - travelY * (1 - y / 100), w, h, travelX, travelY };
+}
+
+export function moveBackground(image, settings, dx, dy) {
+  const start = normalizeBackground(settings);
+  const { travelX, travelY } = backgroundFrame(image, start);
+  return normalizeBackground({ ...start, x: start.x + dx * 100 / travelX, y: start.y + dy * 100 / travelY });
+}
+
+function drawBackgroundImage(ctx, image, background) {
+  const { left, top, w, h } = backgroundFrame(image, background);
+  if (background.effect !== 'blur') {
+    ctx.drawImage(image, left, top, w, h);
+    return;
+  }
+  ctx.save();
+  if ('filter' in ctx) {
+    // Canvas filters use device pixels, even on a scaled thumbnail.
+    ctx.filter = `blur(${BLUR_RADIUS * ctx.getTransform().a}px)`;
+    ctx.drawImage(image, left, top, w, h);
+  } else {
+    // Browsers without canvas filters: soften the same crop by downsampling it.
+    const small = document.createElement('canvas');
+    small.width = CAROUSEL_SIZE.width / 10;
+    small.height = CAROUSEL_SIZE.height / 10;
+    const buffer = small.getContext('2d');
+    buffer.imageSmoothingQuality = 'high';
+    buffer.drawImage(image, left / 10, top / 10, w / 10, h / 10);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(small, 0, 0, CAROUSEL_SIZE.width, CAROUSEL_SIZE.height);
+  }
+  ctx.restore();
+}
+
+function photoBackground(ctx, image, layout, settings) {
+  const { width, height } = CAROUSEL_SIZE;
+  const background = normalizeBackground(settings);
+  flat(ctx, INK);
+  drawBackgroundImage(ctx, image, background);
+
+  // Keep the original photo layouts' text-safe gradients and the ink/paper
+  // palette of the other layouts. Effects apply to the photo, never the type.
+  if (layout === 'cover' || layout === 'photo') {
+    const stops = layout === 'cover'
+      ? [[0, 0.45], [0.25, 0.05], [0.5, 0.25], [1, 0.9]]
+      : [[0, 0.4], [0.22, 0.02], [0.55, 0.18], [1, 0.88]];
+    const shade = ctx.createLinearGradient(0, 0, 0, height);
+    stops.forEach(([at, alpha]) => shade.addColorStop(at, `rgba(0,0,0,${alpha})`));
+    flat(ctx, shade);
+  } else {
+    flat(ctx, layout === 'quote' ? 'rgba(246,244,239,.78)' : 'rgba(0,51,125,.68)');
+  }
+  if (background.effect === 'vignette') {
+    const cx = width / 2, cy = height / 2;
+    const vignette = ctx.createRadialGradient(cx, cy, 160, cx, cy, Math.hypot(cx, cy));
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, layout === 'quote' ? 'rgba(0,0,0,.22)' : 'rgba(0,0,0,.52)');
+    flat(ctx, vignette);
+  } else if (background.effect === 'shade') {
+    flat(ctx, layout === 'quote' ? 'rgba(0,0,0,.08)' : 'rgba(0,0,0,.14)');
+  }
 }
 
 function flat(ctx, color) {
@@ -54,12 +120,12 @@ function flat(ctx, color) {
   ctx.fillRect(0, 0, CAROUSEL_SIZE.width, CAROUSEL_SIZE.height);
 }
 
-function brandRow(ctx, { category, categoryNumber, color }) {
+function brandRow(ctx, { category, color }) {
   ctx.fillStyle = color;
   setFont(ctx, 40, 900, 'italic');
   ctx.textAlign = 'left';
   ctx.fillText('U#', MARGIN, TOP);
-  const meta = articleMeta(category, categoryNumber);
+  const meta = String(category || '').trim().toUpperCase();
   if (meta) {
     setFont(ctx, 24, 700);
     ctx.globalAlpha = 0.85;
@@ -186,20 +252,18 @@ function drawOutroSlide(ctx, { slide, title }) {
  * Draws one slide. `image` is a decoded, CORS-clean image or null; a photo slide
  * without one is drawn as a text slide, a cover without one on the brand colour.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', categoryNumber = null } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '' } = {}) {
   const layout = effectiveLayout(slide, image);
   const data = { slide: slide || {}, image, title };
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
 
-  let chrome = '#fff';
-  if (layout === 'cover' && image) photoBackground(ctx, image, [[0, 0.45], [0.25, 0.05], [0.5, 0.25], [1, 0.9]]);
-  else if (layout === 'photo') photoBackground(ctx, image, [[0, 0.4], [0.22, 0.02], [0.55, 0.18], [1, 0.88]]);
-  else if (layout === 'quote') { flat(ctx, PAPER); chrome = INK; }
-  else flat(ctx, BRAND);
+  const chrome = layout === 'quote' ? INK : '#fff';
+  if (image) photoBackground(ctx, image, layout, slide?.background);
+  else flat(ctx, layout === 'quote' ? PAPER : BRAND);
 
-  brandRow(ctx, { category, categoryNumber, color: chrome });
+  brandRow(ctx, { category, color: chrome });
   if (layout === 'cover') drawCoverSlide(ctx, data);
   else if (layout === 'photo') drawPhotoSlide(ctx, data);
   else if (layout === 'quote') drawQuoteSlide(ctx, data);

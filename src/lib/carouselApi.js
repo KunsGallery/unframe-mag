@@ -1,4 +1,5 @@
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { normalizeBackground } from "./carouselModel";
 import { auth, db } from "../firebase/config";
 
 const carouselRef = (editionNo) => doc(db, "instagramCarousels", String(editionNo));
@@ -12,7 +13,9 @@ export function saveCarousel(editionNo, carousel, user) {
   return setDoc(carouselRef(editionNo), {
     editionNo: String(editionNo),
     version: 1,
-    slides: carousel.slides.map(({ id, layout, heading, body, imageIndex }) => ({ id, layout, heading, body, imageIndex: imageIndex ?? null })),
+    slides: carousel.slides.map(({ id, layout, heading, body, imageIndex, background }) => ({
+      id, layout, heading, body, imageIndex: imageIndex ?? null, background: normalizeBackground(background),
+    })),
     caption: carousel.caption || "",
     hashtags: carousel.hashtags || [],
     generatedAt: carousel.generatedAt || null,

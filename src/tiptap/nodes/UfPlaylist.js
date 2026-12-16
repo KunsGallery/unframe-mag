@@ -1,4 +1,5 @@
 // src/tiptap/nodes/UfPlaylist.js
+import { musicLinks, musicAttributes } from "../extensions/musicLinks";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import UfEmbedNodeView from "../../components/embed/UfEmbedNodeView";
@@ -13,6 +14,7 @@ export const UfPlaylist = Node.create({
   addAttributes() {
     return {
       kind: { default: "playlist" },
+      ...musicAttributes,
       url: { default: "" },
       embedUrl: { default: "" },
       height: { default: defaultEmbedHeight("playlist") },
@@ -35,6 +37,10 @@ export const UfPlaylist = Node.create({
     ];
   },
 
+  addProseMirrorPlugins() {
+    return [musicLinks(this.editor)];
+  },
+
   addNodeView() {
     return ReactNodeViewRenderer(UfEmbedNodeView);
   },
@@ -52,7 +58,10 @@ export const UfPlaylist = Node.create({
             type: this.name,
             attrs: {
               kind: "playlist",
-              url: url || "",
+              url: r?.url || url,
+              size: opts.size || "full",
+              align: opts.align || "center",
+              autoplay: opts.autoplay === true,
               embedUrl: r?.ok ? r.embedUrl : "",
               height: Number(opts.height || defaultEmbedHeight("playlist")),
               theme,

@@ -10,7 +10,7 @@ import ArticleBody from '../view/ArticleBody';
 import HeadingStyleControls from './HeadingStyleControls';
 import { useSlideGalleryRuntime } from '../../hooks/useSlideGalleryRuntime';
 import { estimateReadMinutes } from '../../lib/readingMeta';
-import { buildSpotifyEmbed, buildYouTubeEmbed } from '../../lib/ufEmbed';
+import { playableMusicLink } from '../../lib/ufEmbed';
 import { getParallaxMotionSpeed, PARALLAX_DEFAULTS } from '../../constants/editorBlocks';
 
 function safePreviewContent(content) {
@@ -20,7 +20,7 @@ function safePreviewContent(content) {
     if (['ufPlaylist', 'ufPodcast'].includes(node.type)) {
       const attrs = node.attrs || {};
       const url = attrs.url || attrs.embedUrl;
-      node.attrs = { ...attrs, embedUrl: buildSpotifyEmbed(url) || buildYouTubeEmbed(url) || '' };
+      node.attrs = { ...attrs, embedUrl: playableMusicLink(url, attrs)?.embedUrl || '' };
     }
     if (Array.isArray(node.content)) node.content.forEach(visit);
   }

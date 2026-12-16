@@ -1,3 +1,4 @@
+import { DEFAULT_RELATED_CARDS, normalizeRelatedCards } from "../lib/relatedPlaylist.js";
 // src/hooks/useDrafts.js
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -27,7 +28,7 @@ const AUTOSAVE_DELAY_MS = 30000;
 
 // Local recovery carries the article settings too. Server history keeps
 // its original allowed snapshot schema and does not carry draft review state.
-function articlePayload(meta, contentHTML) {
+function articlePayload(meta, contentHTML, { keepInvalid = false } = {}) {
   return {
     ...draftSnapshot(meta, contentHTML),
     excerpt: String(meta?.excerpt ?? ""),
@@ -35,6 +36,7 @@ function articlePayload(meta, contentHTML) {
     relatedEditionNos: normalizeRelatedEditionNos(meta?.relatedEditionNos),
     headingStyle: normalizeHeadingStyle(meta?.headingStyle),
     ...editionMetadata(meta),
+    relatedCards: normalizeRelatedCards(meta?.relatedCards, { keepInvalid }),
   };
 }
 
@@ -158,7 +160,7 @@ export function useDrafts({
 
   const captureRecovery = useCallback((meta) => {
     if (!dirtyRef.current || !editor || editor.isDestroyed || recoveryRef.current || !canWrite) return;
-    const record = writeRecovery(storage, keyRef.current, articlePayload(meta, editor.getHTML()));
+    const record = writeRecovery(storage, keyRef.current, articlePayload(meta, editor.getHTML(), { keepInvalid: true }));
     const remembered = documentId || !draftIdRef.current || activeRecoveryDocument(storage, userId, draftIdRef.current);
     setRecoveryError(!record || (!remembered && !!draftIdRef.current));
     return record;
@@ -306,6 +308,7 @@ export function useDrafts({
         setters.setCover(data.cover || "");
         setters.setCoverMedium(data.coverMedium || "");
         setters.setRelatedEditionNos?.(normalizeRelatedEditionNos(data.relatedEditionNos, data.editionNo));
+        setters.setRelatedCards?.(normalizeRelatedCards(data.relatedCards, { keepInvalid: true }));
         setters.setExcerpt?.(data.excerpt || "");
         setters.setTags?.(normalizeTags(data.tags));
         setters.setHeadingStyle?.(normalizeHeadingStyle(data.headingStyle));
@@ -349,6 +352,7 @@ export function useDrafts({
       setters.setCover("");
       setters.setCoverMedium("");
       setters.setRelatedEditionNos?.([]);
+      setters.setRelatedCards?.(DEFAULT_RELATED_CARDS);
       setters.setExcerpt?.("");
       setters.setTags?.([]);
       setters.setHeadingStyle?.({});
@@ -384,6 +388,7 @@ export function useDrafts({
     }
     if (typeof snapshot.excerpt === 'string') setters.setExcerpt?.(snapshot.excerpt);
     if (Array.isArray(snapshot.tags)) setters.setTags?.(normalizeTags(snapshot.tags));
+    if (snapshot.relatedCards && typeof snapshot.relatedCards === 'object') setters.setRelatedCards?.(normalizeRelatedCards(snapshot.relatedCards, { keepInvalid: true }));
     if (Array.isArray(snapshot.relatedEditionNos)) setters.setRelatedEditionNos?.(normalizeRelatedEditionNos(snapshot.relatedEditionNos));
     if (snapshot.headingStyle && typeof snapshot.headingStyle === 'object' && !Array.isArray(snapshot.headingStyle)) setters.setHeadingStyle?.(normalizeHeadingStyle(snapshot.headingStyle));
     if (typeof snapshot.exhibitionTitle === 'string') setters.setExhibitionTitle?.(editionMetadata(snapshot).exhibitionTitle);
@@ -469,7 +474,7 @@ export function useDrafts({
       const oldKey = keyRef.current;
       const record = captureRecovery(meta) || readRecovery(storage, oldKey);
       const editToken = reserveEditToken();
-      const payload = { ...articlePayload(meta, editor.getHTML()), editToken };
+      const payload = { ...articlePayload(meta, editor.getHTML(), { keepInvalid: true }), editToken };
       const currentId = draftIdRef.current;
       // Allocate refs once, outside retryable callbacks; never create documents during a retry.
       const newRef = doc(collection(db, "articles"));

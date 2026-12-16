@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, effectiveLayout, resolveSlideImage } from '../src/lib/carouselCanvas.js';
+import { CAROUSEL_SIZE, backgroundFrame, carouselFileName, drawCarouselSlide, effectiveLayout, moveBackground, resolveSlideImage } from '../src/lib/carouselCanvas.js';
 
 function recorder() {
   const texts = [];
   const images = [];
   const ctx = {
-    texts, images,
+    texts, images, moves: [], fills: [], filter: 'none', radial: 0,
+    getTransform() { return { a: 1 }; },
     font: '', fillStyle: '', strokeStyle: '', textAlign: '', textBaseline: '', globalAlpha: 1, lineWidth: 1,
-    save() {}, restore() {}, fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    save() {}, restore() {}, fillRect() { this.fills.push(this.fillStyle); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     measureText(value) { const size = Number(/(\d+)px/.exec(this.font)?.[1] || 10); return { width: [...value].length * size * 0.9 }; },
     fillText(text) { texts.push(text); },
-    drawImage(image) { images.push(image); },
+    drawImage(image, ...args) { images.push(image); this.moves.push({ args, filter: this.filter }); },
+    createRadialGradient() { this.radial++; return { addColorStop() {} }; },
     createLinearGradient() { return { addColorStop() {} }; },
   };
   return ctx;
@@ -43,10 +45,14 @@ test('every layout draws its text and the page counter, with or without an image
   for (const layout of LAYOUTS) {
     for (const image of [null, { width: 1600, height: 1000 }]) {
       const ctx = recorder();
-      drawCarouselSlide(ctx, { slide: { layout, heading: '제목입니다', body: '본문 문장입니다', imageIndex: null }, index: 1, total: 7, image, title: '기사 제목', category: 'REVIEW', categoryNumber: 3 });
+      drawCarouselSlide(ctx, { slide: { layout, heading: '제목입니다', body: '본문 문장입니다', imageIndex: image ? 0 : null }, index: 1, total: 7, image, title: '기사 제목', category: 'REVIEW', categoryNumber: 3 });
       assert.ok(ctx.texts.includes('2/7'), `${layout} counter`);
       assert.ok(ctx.texts.some((t) => t.includes('본문') || t.includes('제목입니다')), `${layout} text`);
-      if (image && (layout === 'cover' || layout === 'photo')) assert.equal(ctx.images[0], image, `${layout} image`);
+      if (image) assert.equal(ctx.images[0], image, `${layout} image`);
+      else {
+        assert.equal(ctx.images.length, 0);
+        assert.equal(ctx.fills[0], layout === 'quote' ? '#f6f4ef' : '#004aad');
+      }
     }
   }
 });
@@ -65,15 +71,55 @@ test('very long text is clamped instead of overflowing', () => {
   assert.ok(ctx.texts.some((t) => t.endsWith('…')));
 });
 
-test('carouselFileName pads', () => {
-  assert.equal(carouselFileName('012', 0), 'unframe-012-carousel-01.png');
-  assert.equal(carouselFileName('', 9), 'unframe-article-carousel-10.png');
+test('carouselFileName includes only the slide sequence', () => {
+  assert.equal(carouselFileName(0), 'unframe-carousel-01.png');
+  assert.equal(carouselFileName(9), 'unframe-carousel-10.png');
 });
 
-test('every slide draws the category and article number in the top row', () => {
+test('carousel headers keep the category but never show a category or article number', () => {
   for (const layout of LAYOUTS) {
     const ctx = recorder();
     drawCarouselSlide(ctx, { slide: { layout, heading: 'h', body: 'b', imageIndex: null }, index: 0, total: 3, title: 'T', category: 'Review', categoryNumber: 3, editionNo: '018' });
-    assert.ok(ctx.texts.some((entry) => entry === 'REVIEW  ·  NO.3'), layout);
+    assert.ok(ctx.texts.includes('REVIEW'), layout);
+    assert.ok(!ctx.texts.some((entry) => /NO\.|018/i.test(entry)), layout);
+  }
+});
+
+test('all five layouts render the same selected crop and effect in the canvas', () => {
+  const image = { width: 900, height: 1800 };
+  for (const layout of LAYOUTS) {
+    for (const effect of ['shade', 'blur', 'vignette']) {
+      const ctx = recorder();
+      const background = { effect, x: 42, y: 11, zoom: 149 };
+      drawCarouselSlide(ctx, { slide: { layout, background, imageIndex: 0 }, image });
+      const { left, top, w, h } = backgroundFrame(image, background);
+      assert.deepEqual(ctx.moves[0].args, [left, top, w, h]);
+      assert.equal(ctx.moves[0].filter, effect === 'blur' ? 'blur(7px)' : 'none');
+      assert.equal(ctx.radial, effect === 'vignette' ? 1 : 0);
+      assert.equal(ctx.fills.some((fill) => typeof fill === 'string' && /,\.(08|14)\)/.test(fill)), effect === 'shade');
+    }
+  }
+});
+
+test('drag is one-to-one in both axes and clamps even a 4:5 photo without exposing edges', () => {
+  for (const image of [CAROUSEL_SIZE, { width: 2400, height: 900 }, { width: 400, height: 2100 }]) {
+    for (const effect of ['shade', 'blur', 'vignette']) {
+      const settings = { effect, zoom: 110 };
+      const before = backgroundFrame(image, settings);
+      const moved = moveBackground(image, settings, 22, -15);
+      const after = backgroundFrame(image, moved);
+      assert.deepEqual(after, backgroundFrame(image, { ...moved, effect: 'blur' }));
+      assert.ok(Math.abs(after.left - before.left - 22) < 1e-6);
+      assert.ok(Math.abs(after.top - before.top + 15) < 1e-6);
+      for (const amount of [-1e5, 1e5]) {
+        const bg = moveBackground(image, settings, amount, amount);
+        assert.equal(bg.x, amount > 0 ? 100 : 0);
+        assert.equal(bg.y, amount > 0 ? 100 : 0);
+        const { left, top, w, h } = backgroundFrame(image, bg);
+        const bleed = 21;
+        assert.ok(left <= -bleed && top <= -bleed);
+        assert.ok(left + w >= 1080 + bleed && top + h >= 1350 + bleed);
+      }
+    }
   }
 });

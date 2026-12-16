@@ -43,6 +43,7 @@ import { UfLinkCard } from "./nodes/UfLinkCard";
 import { Superscript, Subscript, DropCap, TextSizeShortcuts } from "./extensions/TextExtras";
 import { BlockTools } from "./extensions/BlockTools";
 import { Extension } from "@tiptap/core";
+import { pasteMusicLink } from "./extensions/musicLinks";
 import { editLink } from "../lib/editorPrompts";
 
 // ⌘K opens the shared link dialog (toolbar and selection bubble use the same one).
@@ -133,7 +134,8 @@ export function createEditorConfig({ onUploadImage, onToast }) {
 
       handlePaste: (view, event) => {
         const files = imageFiles(event.clipboardData?.files);
-        if (!files.length || !onUploadImage) return false;
+        if (!files.length) return pasteMusicLink(view, event.clipboardData?.getData("text/plain"));
+        if (!onUploadImage) return false;
         event.preventDefault();
         uploadImagesAt(view, files, view.state.selection.to, { upload: onUploadImage, onToast });
         return true;

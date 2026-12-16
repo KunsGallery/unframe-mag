@@ -189,7 +189,12 @@ async function harness({ overrides = {}, server = backend(), storage = memorySto
   const workflowModule = new SourceTextModule(await readFile(new URL("../src/lib/editorWorkflow.js", import.meta.url), "utf8"), { context });
   await workflowModule.link(() => {});
   await workflowModule.evaluate();
+  context.URL = URL;
+  const playlistModule = new SourceTextModule(await readFile(new URL("../src/lib/relatedPlaylist.js", import.meta.url), "utf8"), { context });
+  await playlistModule.link(() => {});
+  await playlistModule.evaluate();
   await module.link((specifier) => {
+    if (specifier.includes('relatedPlaylist')) return playlistModule;
     if (specifier.includes('editorWorkflow')) return workflowModule;
     if (specifier.includes('exhibitionEditions')) return editionsModule;
     if (specifier.includes('articleSummary')) return summaryModule;
@@ -221,7 +226,7 @@ async function harness({ overrides = {}, server = backend(), storage = memorySto
     return api;
   };
   const applied = {};
-  const setters = Object.fromEntries(['Title', 'Subtitle', 'Category', 'Cover', 'CoverMedium', 'RelatedEditionNos', 'Excerpt', 'Tags', 'HeadingStyle', 'ExhibitionTitle', 'ExhibitionArtist'].map((key) => [
+  const setters = Object.fromEntries(['Title', 'Subtitle', 'Category', 'Cover', 'CoverMedium', 'RelatedEditionNos', 'Excerpt', 'Tags', 'HeadingStyle', 'ExhibitionTitle', 'ExhibitionArtist', 'RelatedCards'].map((key) => [
     'set' + key, (value) => { applied[key] = value; },
   ]));
   render();
@@ -1105,4 +1110,26 @@ test('recovery retains the edited summary, tags, ordered relations and heading s
   assert.equal(b.applied.ExhibitionTitle,'새 전시');
   assert.equal(server.commits.length,0);
   a.unmount(); b.unmount();
+});
+
+test('bottom cards persist in drafts and recovery; an unsupported playlist URL stays out of published articles', async () => {
+  const server = backend({ 'counters/articles': { lastIndex:3 } });
+  const storage = memoryStorage();
+  const h = await harness({ server, storage });
+  const settings = { url:'https://open.spotify.com/playlist/Abc123?si=tracking', title:'Playlist', size:'compact', align:'end' };
+  assert.equal(await h.render().saveDraft({ markClean:true }, { ...meta, title:'Footer', relatedCards:settings }),true);
+  const id = h.render().draftId;
+  assert.equal(server.data.get(`articles/${id}`).relatedCards.url,'https://open.spotify.com/playlist/Abc123');
+  assert.deepEqual(JSON.parse(JSON.stringify(server.data.get(`articles/${id}`).relatedCards)), { ...settings, url:'https://open.spotify.com/playlist/Abc123' });
+  const reader = await harness({ server, storage });
+  assert.equal(await reader.render().loadDraft(id, reader.setters),true);
+  assert.equal(reader.applied.RelatedCards.align,'end');
+  reader.render().setIsDirty(true);
+  reader.render().captureRecovery({ ...meta, title:'Footer', relatedCards:{ ...settings, url:'https://example.com/fix-me' } });
+  const recovery = readRecovery(storage, recoveryKey(meta.authorEmail,id));
+  assert.equal(recovery.snapshot.relatedCards.url,'https://example.com/fix-me');
+  assert.equal(await reader.render().publish({ ...meta,title:'Footer',relatedCards:{...settings,url:'https://example.com/fix-me'} }),true);
+  assert.equal(server.data.get(`articles/${id}`).relatedCards.url,'');
+  assert.equal(server.data.get(`articleSummaries/${id}`).relatedCards,undefined);
+  h.unmount(); reader.unmount();
 });

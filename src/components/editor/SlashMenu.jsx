@@ -51,7 +51,7 @@ const SLASH_ITEMS = [
   { key: "divider", label: "구분선", desc: "단락 사이 구분", keywords: "divider line hr", icon: Minus },
   { key: "table", label: "표", desc: "3×3 표", keywords: "table", icon: Table },
   { key: "poll", label: "투표", desc: "독자 참여 투표", keywords: "poll vote", icon: PieChart },
-  { key: "playlist", label: "플레이리스트", desc: "Spotify·YouTube 재생목록", keywords: "playlist music 음악 spotify youtube", icon: Music },
+  { key: "playlist", label: "음악 · 플레이리스트", desc: "Spotify · YouTube Music · UP", keywords: "playlist music 음악 곡 spotify youtube up", icon: Music },
   { key: "linkCard", label: "링크 카드", desc: "사이트를 미리보기 카드로", keywords: "link card url 링크 미리보기 갤러리 og", icon: Link2 },
   { key: "podcast", label: "팟캐스트", desc: "Spotify·YouTube 에피소드", keywords: "podcast audio spotify youtube", icon: Mic },
 ];
