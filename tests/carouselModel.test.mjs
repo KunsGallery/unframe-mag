@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  CAROUSEL_LIMITS,
+  articlePlainText,
+  extractArticleImages,
+  formatHashtags,
+  insertSlide,
+  moveSlide,
+  normalizeCarousel,
+  normalizeHashtags,
+  normalizeSlide,
+  removeSlide,
+  replaceSlide,
+} from '../src/lib/carouselModel.js';
+
+test('normalizeSlide clamps unknown layout, long text and out-of-range image', () => {
+  const s = normalizeSlide({ layout: 'poster', heading: '가'.repeat(80), body: 'x', imageIndex: 7 }, { imageCount: 3 });
+  assert.equal(s.layout, 'text');
+  assert.ok(s.heading.length <= CAROUSEL_LIMITS.heading);
+  assert.equal(s.imageIndex, null);
+  assert.ok(s.id);
+});
+
+test('normalizeSlide keeps cover image -1 and a given id', () => {
+  const s = normalizeSlide({ id: 'keep', layout: 'cover', imageIndex: -1 }, { imageCount: 0 });
+  assert.equal(s.imageIndex, -1);
+  assert.equal(s.id, 'keep');
+});
+
+test('normalizeSlide rejects non-integer image indexes and non-string text', () => {
+  const s = normalizeSlide({ layout: 'photo', heading: 5, body: null, imageIndex: 1.5 }, { imageCount: 3 });
+  assert.equal(s.imageIndex, null);
+  assert.equal(s.heading, '');
+  assert.equal(s.body, '');
+});
+
+test('normalizeCarousel trims AI output to 8 slides and cleans hashtags', () => {
+  const raw = { slides: Array.from({ length: 11 }, () => ({ layout: 'text', heading: 'h', body: 'b' })), caption: 'c', hashtags: ['#아트', '아트', '전시 '] };
+  const c = normalizeCarousel(raw, { imageCount: 0, ai: true });
+  assert.equal(c.slides.length, 8);
+  assert.deepEqual(c.hashtags, ['아트', '전시']);
+  assert.equal(c.caption, 'c');
+});
+
+test('normalizeCarousel always keeps at least one slide and caps edits at 10', () => {
+  assert.equal(normalizeCarousel({ slides: [] }, { imageCount: 0 }).slides.length, 1);
+  const many = { slides: Array.from({ length: 14 }, () => ({ layout: 'text' })) };
+  assert.equal(normalizeCarousel(many, { imageCount: 0 }).slides.length, 10);
+  assert.equal(normalizeCarousel(null, { imageCount: 0 }).slides.length, 1);
+});
+
+test('replaceSlide ignores a slide that was deleted meanwhile', () => {
+  const slides = [{ id: 'a' }, { id: 'b' }];
+  assert.equal(replaceSlide(slides, 'zz', { id: 'zz' }), slides);
+  assert.equal(replaceSlide(slides, 'b', { id: 'b', body: 'new' })[1].body, 'new');
+});
+
+test('removeSlide keeps the last slide', () => {
+  const one = [{ id: 'a' }];
+  assert.equal(removeSlide(one, 'a'), one);
+  assert.deepEqual(removeSlide([{ id: 'a' }, { id: 'b' }], 'a').map((s) => s.id), ['b']);
+});
+
+test('moveSlide reorders and insertSlide adds after the index', () => {
+  assert.deepEqual(moveSlide([{ id: 'a' }, { id: 'b' }, { id: 'c' }], 0, 2).map((s) => s.id), ['b', 'c', 'a']);
+  const added = insertSlide([{ id: 'a' }, { id: 'b' }], 0);
+  assert.equal(added.length, 3);
+  assert.equal(added[1].layout, 'text');
+  assert.equal(insertSlide(Array.from({ length: 10 }, (_, i) => ({ id: String(i) })), 9).length, 10);
+});
+
+test('extractArticleImages returns order, alt and nearby text', () => {
+  const html = "<p>앞 문단</p><figure><img src='https://res.cloudinary.com/x/a.jpg' alt='작품'></figure><p>뒤 문단</p><img src=\"b.jpg\">";
+  const images = extractArticleImages(html);
+  assert.equal(images.length, 2);
+  assert.equal(images[0].index, 0);
+  assert.equal(images[0].src, 'https://res.cloudinary.com/x/a.jpg');
+  assert.equal(images[0].alt, '작품');
+  assert.match(images[0].context, /앞 문단/);
+  assert.match(images[0].context, /뒤 문단/);
+  assert.ok(images[0].context.length <= 160);
+});
+
+test('articlePlainText keeps paragraph breaks, decodes entities and caps length', () => {
+  assert.equal(articlePlainText('<h2>제목</h2><p>하나 &amp; 둘</p><p>셋</p>'), '제목\n하나 & 둘\n셋');
+  assert.equal(articlePlainText(`<p>${'가'.repeat(50)}</p>`, 10).length, 10);
+  assert.equal(articlePlainText('<style>p{}</style><p>a<br>b</p>'), 'a\nb');
+});
+
+test('normalizeHashtags splits strings and formatHashtags prefixes', () => {
+  assert.deepEqual(normalizeHashtags('#a, b  #A c'), ['a', 'b', 'c']);
+  assert.equal(normalizeHashtags(Array.from({ length: 40 }, (_, i) => `t${i}`)).length, 30);
+  assert.equal(formatHashtags(['a', 'b']), '#a #b');
+});
