@@ -73,14 +73,14 @@ export function fitText(ctx, text, { maxWidth, maxHeight, maxSize, minSize, weig
   return { size: minSize, lines: clampLines(measure, wrapText(measure, text, maxWidth), maxLines, maxWidth), lineHeight: minSize * lineHeight };
 }
 
-function drawCover(ctx, image, width, height) {
+export function drawCover(ctx, image, width, height) {
   const scale = Math.max(width / image.width, height / image.height);
   const w = image.width * scale;
   const h = image.height * scale;
   ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
 }
 
-function drawLines(ctx, lines, x, y, lineHeight) {
+export function drawLines(ctx, lines, x, y, lineHeight) {
   lines.forEach((line, index) => ctx.fillText(line, x, y + index * lineHeight));
   return y + lines.length * lineHeight;
 }
