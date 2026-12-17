@@ -63,7 +63,6 @@
   margin-top: .8rem;
   font-size: 12px;
   letter-spacing: .12em;
-  text-transform: uppercase;
   opacity: .55;
   font-style: italic;
 }
@@ -107,7 +106,6 @@
   font-weight: 600;
   letter-spacing: .08em;
   line-height: 1.45;
-  text-transform: uppercase;
   text-shadow: 0 4px 18px rgba(0,0,0,0.35);
   box-shadow: 0 12px 28px rgba(0,0,0,0.18);
   pointer-events: none;
