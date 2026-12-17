@@ -13,6 +13,7 @@ import {
   prepareQuote,
   shareCardFileName,
 } from "../../lib/shareCard";
+import { t } from "../../i18n/index.js";
 
 const canShareFiles = (file) => {
   try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; }
@@ -93,13 +94,13 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   const shareImage = async () => {
     const current = file;
     if (!current || busy) return;
-    if (!canShareFiles(current)) { download(current); onToast?.("이미지를 저장했어요. 인스타그램에서 불러와 올려 주세요."); return; }
+    if (!canShareFiles(current)) { download(current); onToast?.(t("이미지를 저장했어요. 인스타그램에서 불러와 올려 주세요.")); return; }
     setBusy(true);
     try {
       await navigator.share({ files: [current], title: article.title || "UNFRAME" });
       onShared?.("card-share");
     } catch (error) {
-      if (error?.name !== "AbortError") { download(current); onToast?.("바로 공유하지 못해 이미지를 저장했어요."); }
+      if (error?.name !== "AbortError") { download(current); onToast?.(t("바로 공유하지 못해 이미지를 저장했어요.")); }
     } finally {
       setBusy(false);
     }
@@ -111,23 +112,23 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
       onClick={(event) => { if (event.target === dialog.current) close(); }}>
       <div className="uf-share-card__body">
         <header>
-          <h2 id={heading}>공유하기</h2>
-          <button type="button" onClick={close} aria-label="닫기">닫기</button>
+          <h2 id={heading}>{t("공유하기")}</h2>
+          <button type="button" onClick={close} aria-label={t("닫기")}>{t("닫기")}</button>
         </header>
 
         <button type="button" className="uf-share-card__link" onClick={() => onShareLink?.()}>
-          <Link2 size={16} aria-hidden="true" /> 링크 공유하기
+          <Link2 size={16} aria-hidden="true" />{" "}{t("링크 공유하기")}
         </button>
 
         <div className="uf-share-card__grid">
           <div className={preview}>
-            <canvas ref={canvas} role="img" aria-label={`${spec.label} 공유 카드 미리보기`} />
-            {!fontsReady || cover.status === "loading" || numberLoading ? <span className="uf-share-card__loading">카드를 만드는 중…</span> : null}
+            <canvas ref={canvas} role="img" aria-label={t("{label} 공유 카드 미리보기", { label: spec.label })} />
+            {!fontsReady || cover.status === "loading" || numberLoading ? <span className="uf-share-card__loading">{t("카드를 만드는 중…")}</span> : null}
           </div>
 
           <div className="uf-share-card__controls">
             <fieldset>
-              <legend>크기</legend>
+              <legend>{t("크기")}</legend>
               <div className="uf-share-card__segment">
                 {Object.entries(SHARE_CARD_FORMATS).map(([key, value]) => (
                   <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormat(key)}>{value.label}</button>
@@ -135,28 +136,28 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
               </div>
             </fieldset>
             <fieldset>
-              <legend>디자인</legend>
+              <legend>{t("디자인")}</legend>
               <div className="uf-share-card__segment">
                 {Object.entries(SHARE_CARD_STYLES).map(([key, label]) => (
                   <button key={key} type="button" aria-pressed={effectiveStyle === key} disabled={key === "photo" && cover.status === "none"}
-                    title={key === "photo" && cover.status === "none" ? "대표사진을 불러오지 못했어요" : undefined}
+                    title={key === "photo" && cover.status === "none" ? t("대표사진을 불러오지 못했어요") : undefined}
                     onClick={() => setStyle(key)}>{label}</button>
                 ))}
               </div>
             </fieldset>
-            <label className="uf-share-card__quote">카드 문장
-              <textarea rows={5} maxLength={SHARE_CARD_QUOTE_MAX} value={quote} placeholder="카드에 넣을 문장을 적어 주세요."
+            <label className="uf-share-card__quote">{t("카드 문장")}
+              <textarea rows={5} maxLength={SHARE_CARD_QUOTE_MAX} value={quote} placeholder={t("카드에 넣을 문장을 적어 주세요.")}
                 onChange={(event) => setQuote(event.target.value)} />
-              <small>{quote.length}/{SHARE_CARD_QUOTE_MAX} · 본문에서 문장을 드래그하면 그 문장으로 카드를 만들 수 있어요.</small>
+              <small>{quote.length}/{SHARE_CARD_QUOTE_MAX} · {t("본문에서 문장을 드래그하면 그 문장으로 카드를 만들 수 있어요.")}</small>
             </label>
 
-            {exported.key === cardKey && exported.error ? <p role="alert">이미지를 만들지 못했어요. 글자 디자인으로 바꾸거나 공유 창을 다시 열어 주세요.</p> : null}
+            {exported.key === cardKey && exported.error ? <p role="alert">{t("이미지를 만들지 못했어요. 글자 디자인으로 바꾸거나 공유 창을 다시 열어 주세요.")}</p> : null}
             <footer>
               <button type="button" disabled={!file} onClick={() => file && download(file)}>
-                <Download size={16} aria-hidden="true" /> 이미지 저장
+                <Download size={16} aria-hidden="true" />{" "}{t("이미지 저장")}
               </button>
               <button type="button" className="uf-primary" disabled={!file || busy} onClick={shareImage}>
-                <Share size={16} aria-hidden="true" /> 이미지 공유
+                <Share size={16} aria-hidden="true" />{" "}{t("이미지 공유")}
               </button>
             </footer>
           </div>

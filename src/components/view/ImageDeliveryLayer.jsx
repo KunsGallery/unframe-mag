@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ImageOff, RotateCw } from 'lucide-react';
 import health from '../../data/imageHealth.json';
 import { reportClientError } from '../../lib/runtimeDiagnostics';
+import { t } from "../../i18n/index.js";
 
 export default function ImageDeliveryLayer({ root, revision }) {
   const [failures, setFailures] = useState([]);
@@ -119,7 +120,7 @@ export default function ImageDeliveryLayer({ root, revision }) {
     };
   }, [root, revision]);
   return failures.map((failure) => <div key={failure.key} data-lightbox-ignore="true" className={`uf-image-failure${failure.height < 160 ? ' uf-image-failure--compact' : ''}`} style={{ left: failure.left, top: failure.top, width: failure.width, height: failure.height }} role="status">
-    <ImageOff size={24} aria-hidden="true" /><span>사진을 불러오지 못했어요.</span>
-    <button type="button" disabled={failure.retrying} onClick={(event) => { event.stopPropagation(); failure.retry(); }}><RotateCw size={16} aria-hidden="true" />{failure.retrying ? '다시 불러오는 중...' : '다시 시도'}</button>
+    <ImageOff size={24} aria-hidden="true" /><span>{t("사진을 불러오지 못했어요.")}</span>
+    <button type="button" disabled={failure.retrying} onClick={(event) => { event.stopPropagation(); failure.retry(); }}><RotateCw size={16} aria-hidden="true" />{failure.retrying ? t('다시 불러오는 중...') : t('다시 시도')}</button>
   </div>);
 }

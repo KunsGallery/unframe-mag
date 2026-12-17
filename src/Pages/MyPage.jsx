@@ -30,6 +30,7 @@ import EditorDashboardSection from "../components/my/EditorDashboardSection";
 import SavedArticlesSection from "../components/my/SavedArticlesSection";
 import FollowingEditorsSection from "../components/my/FollowingEditorsSection";
 import NicknameIntroModal from "../components/my/NicknameIntroModal";
+import { t } from "../i18n/index.js";
 
 export default function MyPage({ isDarkMode, onToast, onLogin }) {
   const toast = (m) => (onToast ? onToast(m) : console.log(m));
@@ -74,7 +75,7 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
 
   const saveProfilePhoto = async (file) => {
     if (!user?.uid) {
-      toast("프로필 사진은 로그인 후 업로드할 수 있어요.");
+      toast(t("프로필 사진은 로그인 후 업로드할 수 있어요."));
       return;
     }
 
@@ -88,10 +89,10 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
         },
         { merge: true }
       );
-      toast("프로필 사진이 업데이트되었어요.");
+      toast(t("프로필 사진이 업데이트되었어요."));
     } catch (e) {
       console.error(e);
-      toast(e?.userMessage || "프로필 사진 업로드 실패");
+      toast(e?.userMessage || t("프로필 사진 업로드 실패"));
     }
   };
 
@@ -109,10 +110,10 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
   const removeSaved = async (editionNo) => {
     try {
       await unsave(editionNo);
-      toast("저장 해제됨");
+      toast(t("저장 해제됨"));
     } catch (e) {
       console.error(e);
-      toast("저장 해제 실패");
+      toast(t("저장 해제 실패"));
     }
   };
 
@@ -157,11 +158,11 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
     const lastRead = lastReadArticle();
     return <section className="uf-guest-library">
       <p className="uf-edition-kicker">MY U#</p>
-      <h1>내 서재</h1>
-      <p>로그인하면 좋아하는 글을 모아두고 다시 찾을 수 있어요.</p>
-      {lastRead ? <div><h2>최근 읽은 글</h2><Link to={`/article/${lastRead.editionNo}`}>계속 읽기 · {lastRead.title}</Link></div>
-        : <p>아직 이 브라우저에서 읽은 글이 없어요.</p>}
-      <div className="uf-edition-media"><Link to="/#archive">아카이브 둘러보기</Link>{onLogin && <button type="button" onClick={onLogin}>Google로 로그인</button>}</div>
+      <h1>{t("내 서재")}</h1>
+      <p>{t("로그인하면 좋아하는 글을 모아두고 다시 찾을 수 있어요.")}</p>
+      {lastRead ? <div><h2>{t("최근 읽은 글")}</h2><Link to={`/article/${lastRead.editionNo}`}>{t("계속 읽기 ·")}{" "}{lastRead.title}</Link></div>
+        : <p>{t("아직 이 브라우저에서 읽은 글이 없어요.")}</p>}
+      <div className="uf-edition-media"><Link to="/#archive">{t("아카이브 둘러보기")}</Link>{onLogin && <button type="button" onClick={onLogin}>{t("Google로 로그인")}</button>}</div>
     </section>;
   }
 
@@ -272,8 +273,8 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
                 title="Sticker Collection"
                 subtitle={
                   stickersLoading
-                    ? "불러오는 중…"
-                    : `보유 스티커 ${myStickerIds.length}개`
+                    ? t("불러오는 중…")
+                    : t("보유 스티커 {n}개", { n: myStickerIds.length })
                 }
                 isDarkMode={isDarkMode}
               >
@@ -284,14 +285,14 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
                 title="Achievements"
                 subtitle={
                   achLoading
-                    ? "업적을 불러오는 중…"
-                    : `보유 업적 ${achIds.length}개`
+                    ? t("업적을 불러오는 중…")
+                    : t("보유 업적 {n}개", { n: achIds.length })
                 }
                 isDarkMode={isDarkMode}
               >
                 {achLoading ? (
                   <div className="text-sm opacity-70">
-                    업적을 불러오는 중…
+                    {t("업적을 불러오는 중…")}
                   </div>
                 ) : (
                   <AchievementGrid

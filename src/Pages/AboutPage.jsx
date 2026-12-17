@@ -4,6 +4,7 @@ import { Zap, Layers, ArrowRight } from "lucide-react";
 
 import StreamingText from "../components/StreamingText";
 import CanvasParticleTypography from "../components/CanvasParticleTypography";
+import { t } from "../i18n/index.js";
 
 const PRIMARY_BLUE = "#004aad";
 
@@ -139,8 +140,8 @@ const AboutPage = () => {
             U<span className="text-[#004aad]">#</span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg md:text-2xl font-medium text-zinc-500 leading-relaxed break-keep">
-            #은 에디션이자 해시태그를 의미하며,<br />
-            우리의 모든 기록은 고유한 번호를 부여받아 역사로 축적됩니다.
+            {t("#은 에디션이자 해시태그를 의미하며,")}<br />
+            {t("우리의 모든 기록은 고유한 번호를 부여받아 역사로 축적됩니다.")}
           </p>
         </div>
 
@@ -165,23 +166,22 @@ const AboutPage = () => {
         <div data-reveal="1" className="max-w-[820px] mx-auto transition-all duration-1000 transform opacity-0 translate-y-10">
           <span className="text-[#004aad] font-serif italic text-sm mb-4 block">Statement. 01</span>
           <h2 className="text-4xl md:text-6xl font-black mb-12 leading-[1.15] tracking-tighter break-keep">
-            기록하는 갤러리<br />언프레임 독립출판 'U#'
+            {t("기록하는 갤러리")}<br />{t("언프레임 독립출판 'U#'")}
           </h2>
 
           <div className="space-y-8 text-xl md:text-2xl text-zinc-600 leading-loose break-keep font-light">
             <p>
-              예술은 완성된 결과만으로 존재하지 않고, 그 이전에 머물렀던
+              {t("예술은 완성된 결과만으로 존재하지 않고, 그 이전에 머물렀던")}
               <span className="relative inline-block px-1 font-bold text-black z-10">
-                질문과 감각
+                {t("질문과 감각")}
                 <span className="absolute bottom-1 left-0 w-full h-3 bg-[#004aad]/10 -z-10" />
-              </span>들이 서로 엮이며 하나의 흐름을 이룹니다.
+              </span>{t("들이 서로 엮이며 하나의 흐름을 이룹니다.")}
             </p>
             <p>
-              U#은 독립출판의 형식을 통해 전시의 과정과 그 이면의 생각을 기록하며,
-              이 기록은 관객과 자연스럽게 이어지는 대화가 됩니다.
+              {t("U#은 독립출판의 형식을 통해 전시의 과정과 그 이면의 생각을 기록하며, 이 기록은 관객과 자연스럽게 이어지는 대화가 됩니다.")}
             </p>
             <p className="text-zinc-400 text-lg">
-              디렉터가 전시의 과정을 직접 담아 정기적으로 소통하고, 관람객의 방명록을 리캡하여 전시 현장의 경험을 간직할 수 있도록 합니다.
+              {t("디렉터가 전시의 과정을 직접 담아 정기적으로 소통하고, 관람객의 방명록을 리캡하여 전시 현장의 경험을 간직할 수 있도록 합니다.")}
             </p>
           </div>
         </div>
@@ -198,10 +198,10 @@ const AboutPage = () => {
 
           <div className="mt-12 grid md:grid-cols-2 gap-8">
             {[
-              { no: "01", title: "전시 그 이면의 생각", desc: "독립출판의 형식을 통해 전시의 과정과 이면의 고뇌를 기록합니다." },
-              { no: "02", title: "디렉터의 정기 소통", desc: "기획자가 직접 제작 과정과 비하인드 스토리를 담아 관객과 대화합니다." },
-              { no: "03", title: "관람객 방명록 리캡", desc: "전시를 완성하는 관객의 시선을 다시 엮어 하나의 역사로 기록합니다." },
-              { no: "Vision", title: "쌓이는 역사", desc: "빠르게 소비되지 않는, 다시 읽고 참고할 수 있는 기록을 남깁니다." },
+              { no: "01", title: t("전시 그 이면의 생각"), desc: t("독립출판의 형식을 통해 전시의 과정과 이면의 고뇌를 기록합니다.") },
+              { no: "02", title: t("디렉터의 정기 소통"), desc: t("기획자가 직접 제작 과정과 비하인드 스토리를 담아 관객과 대화합니다.") },
+              { no: "03", title: t("관람객 방명록 리캡"), desc: t("전시를 완성하는 관객의 시선을 다시 엮어 하나의 역사로 기록합니다.") },
+              { no: "Vision", title: t("쌓이는 역사"), desc: t("빠르게 소비되지 않는, 다시 읽고 참고할 수 있는 기록을 남깁니다.") },
             ].map((item, idx) => (
               <div
                 key={idx}
@@ -223,11 +223,10 @@ const AboutPage = () => {
           <div data-reveal="1" className="transition-all duration-1000 transform opacity-0 translate-y-10">
             <span className="text-[#004aad] font-serif italic text-sm mb-4 block">Editorial Vision</span>
             <h3 className="text-4xl md:text-5xl font-black mb-10 tracking-tighter leading-tight">
-              웹 매거진에서<br />영원한 기록으로.
+              {t("웹 매거진에서")}<br />{t("영원한 기록으로.")}
             </h3>
             <p className="text-lg text-zinc-600 mb-12 leading-relaxed break-keep">
-              U#은 유연한 <b>디지털 매거진</b> 형태로 먼저 관객을 만납니다.
-              온라인에서 정제된 기록들은 향후 피지컬 에디션으로 다시 태어나 우리 곁에 영원히 머뭅니다.
+              {t("U#은 유연한")}{" "}<b>{t("디지털 매거진")}</b>{" "}{t("형태로 먼저 관객을 만납니다. 온라인에서 정제된 기록들은 향후 피지컬 에디션으로 다시 태어나 우리 곁에 영원히 머뭅니다.")}
             </p>
 
             {/* “프로세스” 느낌을 카드화(텍스트 유지, UI만 정리) */}
@@ -235,15 +234,15 @@ const AboutPage = () => {
               <div className="flex gap-4">
                 <div className="bg-[#004aad] text-white p-2 h-fit rounded"><Zap size={18} /></div>
                 <div>
-                  <h5 className="font-bold">실시간 전시 아카이빙</h5>
-                  <p className="text-sm text-zinc-400">전시 비하인드 스토리를 실시간으로 업데이트합니다.</p>
+                  <h5 className="font-bold">{t("실시간 전시 아카이빙")}</h5>
+                  <p className="text-sm text-zinc-400">{t("전시 비하인드 스토리를 실시간으로 업데이트합니다.")}</p>
                 </div>
               </div>
               <div className="flex gap-4">
                 <div className="bg-[#004aad] text-white p-2 h-fit rounded"><Layers size={18} /></div>
                 <div>
-                  <h5 className="font-bold">인터랙티브 콘텐츠</h5>
-                  <p className="text-sm text-zinc-400">영상과 입체적 기록을 통해 예술을 경험합니다.</p>
+                  <h5 className="font-bold">{t("인터랙티브 콘텐츠")}</h5>
+                  <p className="text-sm text-zinc-400">{t("영상과 입체적 기록을 통해 예술을 경험합니다.")}</p>
                 </div>
               </div>
             </div>
@@ -284,7 +283,7 @@ const AboutPage = () => {
             rel="noreferrer"
             className="inline-flex items-center gap-4 bg-[#004aad] text-white px-10 py-5 rounded-full font-bold hover:bg-black transition-all shadow-xl hover:scale-105 active:scale-95"
           >
-            최신 소식 받아보기 (Instagram) <ArrowRight size={20} />
+            {t("최신 소식 받아보기 (Instagram)")}{" "}<ArrowRight size={20} />
           </a>
         </div>
       </section>

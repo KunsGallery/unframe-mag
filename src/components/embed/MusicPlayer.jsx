@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { loadUpCatalog } from "../../lib/upCatalog";
 import { upAudioSources } from "../../lib/ufEmbed";
 import { loadYouTubeAPI, tryMutedYouTube, whenVisible } from "../../lib/musicPlayback";
+import { t } from "../../i18n/index.js";
 
 function Track({ track, autoplay, intent, onEnd }) {
   const ref = useRef(null);
@@ -24,7 +25,7 @@ function Track({ track, autoplay, intent, onEnd }) {
   return <>
     <strong>{track.title}</strong>
     <span>{track.artist}</span>
-    {error || !sources.length ? <span role="status">음원을 불러올 수 없어요. UP에서 열어 주세요.</span> :
+    {error || !sources.length ? <span role="status">{t("음원을 불러올 수 없어요. UP에서 열어 주세요.")}</span> :
       <audio controls preload="none" ref={ref} aria-label={track.title} muted={muted}
         onVolumeChange={(event) => setMuted(event.currentTarget.muted)} onEnded={onEnd}
         onError={(event) => {
@@ -37,7 +38,7 @@ function Track({ track, autoplay, intent, onEnd }) {
     {muted && !error && sources.length > 0 && <button type="button" onClick={() => {
       ref.current.muted = false;
       ref.current.play().catch(() => {});
-    }}>소리 켜고 듣기</button>}
+    }}>{t("소리 켜고 듣기")}</button>}
   </>;
 }
 
@@ -55,12 +56,12 @@ function UpPlayer({ source, autoplay }) {
     }).catch(() => { if (active) setQueue([]); });
     return () => { active = false; };
   }, [id, kind, retry]);
-  if (!queue) return <span role="status">UP에서 곡을 불러오는 중…</span>;
-  if (!queue.length) return <div role="status">지금은 공개된 곡을 불러올 수 없어요.{" "}
-    <button type="button" onClick={() => { setQueue(null); setRetry(retry + 1); }}>다시 시도</button>
+  if (!queue) return <span role="status">{t("UP에서 곡을 불러오는 중…")}</span>;
+  if (!queue.length) return <div role="status">{t("지금은 공개된 곡을 불러올 수 없어요.")}{" "}
+    <button type="button" onClick={() => { setQueue(null); setRetry(retry + 1); }}>{t("다시 시도")}</button>
   </div>;
   return <div className="uf-music-track">
-    {queue.length > 1 && <select aria-label="재생할 곡" value={index} onChange={(event) => {
+    {queue.length > 1 && <select aria-label={t("재생할 곡")} value={index} onChange={(event) => {
       const audio = event.currentTarget.parentElement.querySelector("audio");
       setIntent({ index: Number(event.target.value), resume: !!audio && !audio.paused, muted: audio?.muted ?? intent.muted });
     }}>
@@ -91,10 +92,10 @@ function ProviderFrame({ source, title, height, autoplay }) {
         if (!current()) return;
         player = new YT.Player(iframe, { events: {
           onReady: ({ target }) => tryMutedYouTube(target, current),
-          onAutoplayBlocked: () => setNotice("재생 버튼을 눌러 들어 주세요."),
-          onError: () => setNotice("이 콘텐츠는 YouTube에서 열어 주세요."),
+          onAutoplayBlocked: () => setNotice(t("재생 버튼을 눌러 들어 주세요.")),
+          onError: () => setNotice(t("이 콘텐츠는 YouTube에서 열어 주세요.")),
         } });
-      }).catch(() => setNotice("재생 버튼을 눌러 들어 주세요."));
+      }).catch(() => setNotice(t("재생 버튼을 눌러 들어 주세요.")));
     });
     return () => { disconnect?.(); player?.destroy(); };
   }, [autoplay]);
@@ -109,10 +110,10 @@ function ProviderFrame({ source, title, height, autoplay }) {
 export default function MusicPlayer({ source, layout, editable, caption }) {
   const provider = { spotify: "Spotify", youtube: "YouTube", up: "UP" }[source.provider];
   const auto = !editable && layout.autoplay;
-  const title = caption || `${provider} · ${source.kind === "playlist" ? "플레이리스트" : "플레이어"}`;
+  const title = caption || `${provider} · ${source.kind === "playlist" ? t("플레이리스트") : t("플레이어")}`;
   return <div className="uf-music-player" data-size={layout.size} data-align={layout.align} data-uf-auto={auto || undefined}>
     <div className="uf-music-label"><span>{title}</span>
-      <a href={source.url} target="_blank" rel="noopener noreferrer">{provider}에서 열기 ↗</a>
+      <a href={source.url} target="_blank" rel="noopener noreferrer">{t("{provider}에서 열기", { provider })} ↗</a>
     </div>
     {source.provider === "up"
       ? <UpPlayer source={source} autoplay={auto} />

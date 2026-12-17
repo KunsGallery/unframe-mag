@@ -1,10 +1,11 @@
 import SectionShell from "./SectionShell";
+import { t } from "../../i18n/index.js";
 
 export default function NicknameStudio({ nickname, setNickname, canChange, savingNick, err, saveNickname, isDarkMode }) {
   return (
     <SectionShell
       title="Nickname Studio"
-      subtitle="닉네임은 한 번만 바꿀 수 있어요. 댓글과 활동에 표시되는 이름입니다."
+      subtitle={t("닉네임은 한 번만 바꿀 수 있어요. 댓글과 활동에 표시되는 이름입니다.")}
       isDarkMode={isDarkMode}
     >
       <div className="grid lg:grid-cols-12 gap-4 items-end">
@@ -20,11 +21,10 @@ export default function NicknameStudio({ nickname, setNickname, canChange, savin
                 : "border-black/10 focus:border-[#004aad]",
               !canChange || savingNick ? "opacity-60" : "",
             ].join(" ")}
-            placeholder="닉네임 입력"
+            placeholder={t("닉네임 입력")}
           />
           <div className="mt-3 text-xs opacity-60">
-            닉네임은 <b>2자 이상 20자 이하</b>, 공백 없이 설정할 수
-            있습니다.
+            {t("닉네임은")}{" "}<b>{t("2자 이상 20자 이하")}</b>{t(", 공백 없이 설정할 수 있습니다.")}
           </div>
           {err && (
             <div className="mt-2 text-sm font-black text-red-500">

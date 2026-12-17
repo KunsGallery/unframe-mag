@@ -4,6 +4,7 @@ import {
   ACHIEVEMENT_RARITY_ORDER,
   getAchievementMeta,
 } from "../../data/achievements";
+import { t } from "../../i18n/index.js";
 
 function normalizeOwnedAchievements(items = []) {
   if (!Array.isArray(items)) return [];
@@ -69,23 +70,23 @@ function getRarityLabel(rarity) {
 function getCategoryLabel(category) {
   switch (category) {
     case "save":
-      return "저장";
+      return t("저장");
     case "comment":
-      return "댓글";
+      return t("댓글");
     case "vote":
-      return "투표";
+      return t("투표");
     case "share":
-      return "공유";
+      return t("공유");
     case "visit":
-      return "방문";
+      return t("방문");
     case "streak":
-      return "연속 출석";
+      return t("연속 출석");
     case "reading":
-      return "읽기";
+      return t("읽기");
     case "time":
-      return "시간대";
+      return t("시간대");
     default:
-      return "기타";
+      return t("기타");
   }
 }
 
@@ -181,14 +182,14 @@ export default function AchievementGrid({
   }, [allAchievements, ownedMap]);
 
   const filters = [
-    { key: "all", label: "전체" },
-    { key: "save", label: "저장" },
-    { key: "comment", label: "댓글" },
-    { key: "vote", label: "투표" },
-    { key: "share", label: "공유" },
-    { key: "visit", label: "방문" },
-    { key: "streak", label: "연속 출석" },
-    { key: "reading", label: "읽기" },
+    { key: "all", label: t("전체") },
+    { key: "save", label: t("저장") },
+    { key: "comment", label: t("댓글") },
+    { key: "vote", label: t("투표") },
+    { key: "share", label: t("공유") },
+    { key: "visit", label: t("방문") },
+    { key: "streak", label: t("연속 출석") },
+    { key: "reading", label: t("읽기") },
   ];
 
   return (
@@ -199,14 +200,14 @@ export default function AchievementGrid({
             / {title}
           </div>
           <div className="mt-2 text-sm leading-6 opacity-70">
-            획득한 업적을 우선 배치하고, 나머지는 잠긴 상태로 정리해 보여줍니다.
+            {t("획득한 업적을 우선 배치하고, 나머지는 잠긴 상태로 정리해 보여줍니다.")}
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 min-w-[220px]">
-          <StatCard label="획득" value={stats.owned} />
-          <StatCard label="전체" value={stats.total} />
-          <StatCard label="달성률" value={`${stats.percent}%`} />
+          <StatCard label={t("획득")} value={stats.owned} />
+          <StatCard label={t("전체")} value={stats.total} />
+          <StatCard label={t("달성률")} value={`${stats.percent}%`} />
         </div>
       </div>
 
@@ -286,7 +287,7 @@ export default function AchievementGrid({
               </div>
 
               <div className="mt-3 text-sm leading-6 opacity-75">
-                {achievement.desc}
+                {t(achievement.desc)}
               </div>
 
               <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
@@ -304,8 +305,8 @@ export default function AchievementGrid({
                   {unlocked && toDateText(owned?.earnedAt)
                     ? toDateText(owned?.earnedAt)
                     : unlocked
-                    ? "획득 완료"
-                    : "아직 미획득"}
+                    ? t("획득 완료")
+                    : t("아직 미획득")}
                 </span>
               </div>
             </article>

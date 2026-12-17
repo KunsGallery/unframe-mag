@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.js";
 export function padEdition(editionNo) {
   if (!editionNo) return "---";
   const s = String(editionNo);
@@ -17,10 +18,10 @@ export function timeAgo(ts) {
   const d = ts.toDate ? ts.toDate() : new Date(ts);
   const diff = Date.now() - d.getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return "방금";
-  if (m < 60) return `${m}분 전`;
+  if (m < 1) return t("방금");
+  if (m < 60) return t("{n}분 전", { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}시간 전`;
+  if (h < 24) return t("{n}시간 전", { n: h });
   const day = Math.floor(h / 24);
-  return `${day}일 전`;
+  return t("{n}일 전", { n: day });
 }

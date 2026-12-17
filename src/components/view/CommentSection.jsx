@@ -21,6 +21,7 @@ import {
   resolveProfileDisplayName,
   resolveProfilePhotoURL,
 } from "../../lib/profileImage";
+import { t } from "../../i18n/index.js";
 
 /** ✅ 스팸 방지(프론트 쿨타임) */
 const COOLDOWN_MS = 30_000; // 30초
@@ -30,12 +31,12 @@ function timeAgo(ts) {
   const d = ts.toDate ? ts.toDate() : new Date(ts);
   const diff = Date.now() - d.getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return "방금";
-  if (m < 60) return `${m}분 전`;
+  if (m < 1) return t("방금");
+  if (m < 60) return t("{n}분 전", { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}시간 전`;
+  if (h < 24) return t("{n}시간 전", { n: h });
   const day = Math.floor(h / 24);
-  return `${day}일 전`;
+  return t("{n}일 전", { n: day });
 }
 
 function lsKey(uid, editionNo, suffix) {
@@ -92,7 +93,7 @@ export default function CommentSection({ article, onLogin }) {
       },
       (e) => {
         console.error("[CommentSection] snapshot error:", e);
-        setError("댓글을 불러오지 못했어요.");
+        setError(t("댓글을 불러오지 못했어요."));
         setLoadingComments(false);
       }
     );
@@ -131,7 +132,7 @@ export default function CommentSection({ article, onLogin }) {
       await signInWithPopup(auth, provider);
     } catch (e) {
       console.error(e);
-      setError("로그인에 실패했어요.");
+      setError(t("로그인에 실패했어요."));
     }
   };
 
@@ -141,20 +142,20 @@ export default function CommentSection({ article, onLogin }) {
       await signOut(auth);
     } catch (e) {
       console.error(e);
-      setError("로그아웃에 실패했어요.");
+      setError(t("로그아웃에 실패했어요."));
     }
   };
 
   /** ✅ 스팸 방지(쿨타임 + 연속 중복 방지) */
   const canPostNow = () => {
-    if (!user || !editionNo) return { ok: false, msg: "로그인이 필요해요." };
+    if (!user || !editionNo) return { ok: false, msg: t("로그인이 필요해요.") };
 
     try {
       const raw = localStorage.getItem(lsKey(user.uid, editionNo, "lastAt"));
       const lastAt = raw ? Number(raw) : 0;
       if (lastAt && Date.now() - lastAt < COOLDOWN_MS) {
         const sec = Math.ceil((COOLDOWN_MS - (Date.now() - lastAt)) / 1000);
-        return { ok: false, msg: `잠깐! ${sec}초 후에 다시 작성할 수 있어요.` };
+        return { ok: false, msg: t("잠깐! {n}초 후에 다시 작성할 수 있어요.", { n: sec }) };
       }
     } catch {
       // Ignore localStorage issues; Firestore validation still applies.
@@ -164,7 +165,7 @@ export default function CommentSection({ article, onLogin }) {
       const raw = localStorage.getItem(lsKey(user.uid, editionNo, "lastText"));
       const lastText = raw ? String(raw) : "";
       if (lastText && lastText === text.trim()) {
-        return { ok: false, msg: "같은 내용을 연속으로 등록할 수 없어요." };
+        return { ok: false, msg: t("같은 내용을 연속으로 등록할 수 없어요.") };
       }
     } catch {
       // Ignore localStorage issues; Firestore validation still applies.
@@ -176,16 +177,16 @@ export default function CommentSection({ article, onLogin }) {
   const submit = async () => {
     setError("");
 
-    if (!user) return setError("댓글을 작성하려면 로그인해야 해요.");
-    if (!editionNo) return setError("글 정보를 찾을 수 없어요.");
-    if (loadingProfile) return setError("프로필 로딩 중이에요. 잠깐만!");
+    if (!user) return setError(t("댓글을 작성하려면 로그인해야 해요."));
+    if (!editionNo) return setError(t("글 정보를 찾을 수 없어요."));
+    if (loadingProfile) return setError(t("프로필 로딩 중이에요. 잠깐만!"));
 
     const clean = text.trim();
-    if (clean.length < 1) return setError("댓글 내용을 입력해줘.");
-    if (clean.length > 500) return setError("댓글은 500자 이내로 작성해줘.");
+    if (clean.length < 1) return setError(t("댓글 내용을 입력해줘."));
+    if (clean.length > 500) return setError(t("댓글은 500자 이내로 작성해줘."));
 
     const nickname = profile?.nickname?.trim();
-    if (!nickname) return setError("닉네임이 없어요. My#에서 닉네임을 설정해줘.");
+    if (!nickname) return setError(t("닉네임이 없어요. My#에서 닉네임을 설정해줘."));
 
     const gate = canPostNow();
     if (!gate.ok) return setError(gate.msg);
@@ -222,7 +223,7 @@ export default function CommentSection({ article, onLogin }) {
       await trackEvent("comment", { editionNo });
     } catch (e) {
       console.error(e);
-      setError("댓글 등록에 실패했어요.");
+      setError(t("댓글 등록에 실패했어요."));
     } finally {
       setPosting(false);
     }
@@ -234,13 +235,13 @@ export default function CommentSection({ article, onLogin }) {
     if (!user) return;
 
     const canDelete = isAdmin || user.uid === authorUid;
-    if (!canDelete) return setError("삭제 권한이 없어요.");
+    if (!canDelete) return setError(t("삭제 권한이 없어요."));
 
     try {
       await deleteDoc(doc(db, "comments", commentId));
     } catch (e) {
       console.error(e);
-      setError("삭제에 실패했어요.");
+      setError(t("삭제에 실패했어요."));
     }
   };
 
@@ -265,7 +266,7 @@ export default function CommentSection({ article, onLogin }) {
                 className="px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 text-xs font-bold"
                 type="button"
               >
-                로그아웃
+                {t("로그아웃")}
               </button>
             </>
           ) : (
@@ -274,7 +275,7 @@ export default function CommentSection({ article, onLogin }) {
               className="px-3 py-1.5 rounded-md bg-black text-white dark:bg-white dark:text-black text-xs font-black"
               type="button"
             >
-              Google로 로그인
+              {t("Google로 로그인")}
             </button>
           )}
         </div>
@@ -301,14 +302,14 @@ export default function CommentSection({ article, onLogin }) {
                 )}
               </div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 min-w-0">
-                작성자: <b>{currentUserName || "프로필 로딩..."}</b> (댓글에서 변경 불가)
+                {t("작성자:")}{" "}<b>{currentUserName || t("프로필 로딩...")}</b>{" "}{t("(댓글에서 변경 불가)")}
               </div>
             </div>
 
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="댓글을 남겨주세요 (최대 500자)"
+              placeholder={t("댓글을 남겨주세요 (최대 500자)")}
               className="w-full px-3 py-2 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm min-h-[90px]"
             />
 
@@ -323,22 +324,22 @@ export default function CommentSection({ article, onLogin }) {
                 className="px-4 py-2 rounded-md bg-[#004aad] text-white text-sm font-black disabled:opacity-50"
                 title={
                   cooldownLeft > 0
-                    ? `쿨타임: ${Math.ceil(cooldownLeft / 1000)}초`
+                    ? t("쿨타임: {n}초", { n: Math.ceil(cooldownLeft / 1000) })
                     : ""
                 }
                 type="button"
               >
                 {posting
-                  ? "등록 중..."
+                  ? t("등록 중...")
                   : cooldownLeft > 0
-                  ? `대기 ${Math.ceil(cooldownLeft / 1000)}s`
-                  : "댓글 등록"}
+                  ? t("대기 {n}s", { n: Math.ceil(cooldownLeft / 1000) })
+                  : t("댓글 등록")}
               </button>
             </div>
           </>
         ) : (
           <div className="text-sm text-zinc-600 dark:text-zinc-300">
-            댓글을 작성하려면 <b>Google 로그인</b>이 필요해요.
+            {t("댓글을 작성하려면")}{" "}<b>{t("Google 로그인")}</b>{t("이 필요해요.")}
           </div>
         )}
 
@@ -348,10 +349,10 @@ export default function CommentSection({ article, onLogin }) {
       {/* 목록 */}
       <div className="mt-8">
         {loadingComments ? (
-          <div className="text-sm text-zinc-500 dark:text-zinc-400">댓글 불러오는 중...</div>
+          <div className="text-sm text-zinc-500 dark:text-zinc-400">{t("댓글 불러오는 중...")}</div>
         ) : comments.length === 0 ? (
           <div className="text-sm text-zinc-500 dark:text-zinc-400">
-            아직 댓글이 없어요. 첫 댓글을 남겨보세요!
+            {t("아직 댓글이 없어요. 첫 댓글을 남겨보세요!")}
           </div>
         ) : (
           <ul className="space-y-4">
@@ -363,7 +364,7 @@ export default function CommentSection({ article, onLogin }) {
                 resolveProfileDisplayName(profileSource, c, {
                   displayName: c.nickname,
                   name: c.author,
-                }) || c.nickname || c.author || c.authorEmail || "익명";
+                }) || c.nickname || c.author || c.authorEmail || t("익명");
               const commentPhotoURL = resolveProfilePhotoURL(
                 profileSource,
                 c.authorPhotoURL,
@@ -414,10 +415,10 @@ export default function CommentSection({ article, onLogin }) {
                       <button
                         onClick={() => remove(c.id, c.authorUid)}
                         className="text-xs font-black text-zinc-500 hover:text-red-600"
-                        title={isAdmin && user?.uid !== c.authorUid ? "관리자 삭제" : "삭제"}
+                        title={isAdmin && user?.uid !== c.authorUid ? t("관리자 삭제") : t("삭제")}
                         type="button"
                       >
-                        삭제
+                        {t("삭제")}
                       </button>
                     )}
                   </div>

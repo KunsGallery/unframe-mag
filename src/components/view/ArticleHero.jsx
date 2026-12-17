@@ -2,6 +2,7 @@ import React from "react";
 import { Share2 } from "lucide-react";
 import { getCoverImageUrl, getImageSrcSet } from "../../lib/imageUrl";
 import { headingStyleProps } from "../../lib/headingStyle";
+import { t } from "../../i18n/index.js";
 
 export default function ArticleHero({
   article,
@@ -68,7 +69,7 @@ export default function ArticleHero({
           <span>Archive No.{article.editionNo}</span>
           <div className="w-1 h-1 bg-zinc-300 rounded-full" />
           <span>
-            {readEmoji} 예상 {readMinutes}분
+            {readEmoji} {t("예상 {n}분", { n: readMinutes })}
           </span>
         </div>
 
@@ -76,7 +77,7 @@ export default function ArticleHero({
         {onShare ? (
           <button type="button" onClick={onShare}
             className="xl:hidden mt-8 inline-flex items-center gap-2 min-h-11 px-5 rounded-full border border-zinc-300 dark:border-zinc-700 text-xs font-bold tracking-widest text-zinc-600 dark:text-zinc-300 hover:text-[#004aad] hover:border-[#004aad]">
-            <Share2 size={15} aria-hidden="true" /> 공유하기
+            <Share2 size={15} aria-hidden="true" />{" "}{t("공유하기")}
           </button>
         ) : null}
       </div>

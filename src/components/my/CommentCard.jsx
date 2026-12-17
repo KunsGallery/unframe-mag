@@ -5,13 +5,14 @@ import {
   resolveProfilePhotoURL,
 } from "../../lib/profileImage";
 import { padEdition, timeAgo } from "../../lib/myPageFormat";
+import { t } from "../../i18n/index.js";
 
 export default function CommentCard({ comment, authorProfile, isDarkMode }) {
   const displayName =
     resolveProfileDisplayName(authorProfile, comment, {
       displayName: comment.nickname,
       name: comment.author,
-    }) || comment.nickname || comment.author || comment.authorEmail || "익명";
+    }) || comment.nickname || comment.author || comment.authorEmail || t("익명");
   const avatarURL = resolveProfilePhotoURL(authorProfile, comment.authorPhotoURL, comment);
   const avatarInitials = getProfileInitials(displayName);
 

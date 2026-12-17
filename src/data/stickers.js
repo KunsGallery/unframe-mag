@@ -1,10 +1,11 @@
+import { tk } from "../i18n/store.js";
 // src/data/stickers.js
 
 export const STICKERS = [
   {
     id: "first_save",
     name: "First Save",
-    desc: "첫 저장을 완료했어요",
+    desc: tk("첫 저장을 완료했어요"),
     icon: "🔖",
     rarity: "common",
     category: "save",
@@ -14,7 +15,7 @@ export const STICKERS = [
   {
     id: "first_comment",
     name: "First Comment",
-    desc: "첫 댓글을 남겼어요",
+    desc: tk("첫 댓글을 남겼어요"),
     icon: "💬",
     rarity: "common",
     category: "comment",
@@ -24,7 +25,7 @@ export const STICKERS = [
   {
     id: "poll_voter",
     name: "Poll Voter",
-    desc: "첫 투표를 완료했어요",
+    desc: tk("첫 투표를 완료했어요"),
     icon: "🗳️",
     rarity: "common",
     category: "vote",
@@ -34,7 +35,7 @@ export const STICKERS = [
   {
     id: "first_share",
     name: "First Share",
-    desc: "첫 공유를 완료했어요",
+    desc: tk("첫 공유를 완료했어요"),
     icon: "📤",
     rarity: "common",
     category: "share",
@@ -44,7 +45,7 @@ export const STICKERS = [
   {
     id: "night_reader",
     name: "Night Reader",
-    desc: "심야 시간대 활동",
+    desc: tk("심야 시간대 활동"),
     icon: "🌙",
     rarity: "rare",
     category: "time",
@@ -54,7 +55,7 @@ export const STICKERS = [
   {
     id: "weekend_reader",
     name: "Weekend Reader",
-    desc: "주말 활동 보상",
+    desc: tk("주말 활동 보상"),
     icon: "🗓️",
     rarity: "rare",
     category: "time",

@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.js";
 export default function NicknameIntroModal({ isDarkMode, onClose }) {
   return (
     <div className="fixed inset-0 z-999 flex items-center justify-center bg-black/60 p-6">
@@ -15,8 +16,7 @@ export default function NicknameIntroModal({ isDarkMode, onClose }) {
           Set your nickname
         </div>
         <div className="mt-3 text-sm opacity-70">
-          닉네임은 <b>1회만 변경</b>할 수 있어요. 댓글과 활동에 이 이름이
-          표시됩니다.
+          {t("닉네임은 1회만 변경할 수 있어요. 댓글과 활동에 이 이름이 표시됩니다.")}
         </div>
 
         <div className="mt-6 flex justify-end gap-3">

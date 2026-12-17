@@ -16,6 +16,7 @@ import {
   resolveProfileDisplayName,
   resolveProfilePhotoURL,
 } from "../../lib/profileImage";
+import { t } from "../../i18n/index.js";
 
 export default function EditorInfoBox({ article, currentUser, onToast, likeCount, saveCount }) {
   const toast = (m) => (onToast ? onToast(m) : console.log(m));
@@ -138,21 +139,21 @@ export default function EditorInfoBox({ article, currentUser, onToast, likeCount
   const bio = useMemo(() => {
     return (
       editorUser?.bio ||
-      "이 에디터가 전하는 시선과 편집의 결을 계속 만나보세요."
+      t("이 에디터가 전하는 시선과 편집의 결을 계속 만나보세요.")
     );
   }, [editorUser?.bio]);
 
   const toggleFan = async () => {
     if (!currentUser?.uid) {
-      toast("팬 되기는 로그인 후 가능해요.");
+      toast(t("팬 되기는 로그인 후 가능해요."));
       return;
     }
     if (!editorUid) {
-      toast("에디터 정보를 찾을 수 없어요.");
+      toast(t("에디터 정보를 찾을 수 없어요."));
       return;
     }
     if (currentUser.uid === editorUid) {
-      toast("본인은 팬으로 등록할 수 없어요.");
+      toast(t("본인은 팬으로 등록할 수 없어요."));
       return;
     }
 
@@ -166,7 +167,7 @@ export default function EditorInfoBox({ article, currentUser, onToast, likeCount
         batch.delete(followerRef);
         batch.delete(followingRef);
         await batch.commit();
-        toast("팬 등록을 취소했어요.");
+        toast(t("팬 등록을 취소했어요."));
       } else {
         const batch = writeBatch(db);
         batch.set(followerRef, {
@@ -182,11 +183,11 @@ export default function EditorInfoBox({ article, currentUser, onToast, likeCount
           createdAt: serverTimestamp(),
         });
         await batch.commit();
-        toast("이제 이 에디터의 팬이 되었어요.");
+        toast(t("이제 이 에디터의 팬이 되었어요."));
       }
     } catch (e) {
       console.error("[EditorInfoBox] toggle fan error:", e);
-      toast("팬 등록 처리에 실패했어요.");
+      toast(t("팬 등록 처리에 실패했어요."));
     } finally {
       setSavingFan(false);
     }
@@ -256,12 +257,12 @@ export default function EditorInfoBox({ article, currentUser, onToast, likeCount
             type="button"
           >
             {!currentUser?.uid
-              ? "로그인 후 팬 되기"
+              ? t("로그인 후 팬 되기")
               : savingFan
-              ? "처리 중..."
+              ? t("처리 중...")
               : isFan
-              ? "팬 취소"
-              : "팬 되기"}
+              ? t("팬 취소")
+              : t("팬 되기")}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React from "react";
 import { MobileDebugOverlay } from "./MobileDebugOverlay";
 import { getRuntimeDiagnostics, reportClientError } from "../../lib/runtimeDiagnostics";
 import { isAppShellError, recoverAppShell } from "../../lib/appShellRecovery";
+import { t } from "../../i18n/index.js";
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -72,7 +73,7 @@ export default class ErrorBoundary extends React.Component {
                 Reload
               </button>
               <button type="button" className="mt-3 min-h-11 w-full text-sm underline" onClick={this.handleCopy}>
-                {this.state.copied ? "오류 정보를 복사했어요" : "오류 정보 복사"}
+                {this.state.copied ? t("오류 정보를 복사했어요") : t("오류 정보 복사")}
               </button>
             </div>
           </div>

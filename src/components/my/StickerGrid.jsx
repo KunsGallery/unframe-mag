@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import { STICKERS } from "../../data/stickers";
+import { t } from "../../i18n/index.js";
 
 function rarityLabel(rarity) {
   switch (rarity) {
@@ -63,14 +64,14 @@ export default function StickerGrid({
             / Sticker Collection
           </div>
           <div className="mt-2 text-sm leading-6 opacity-70">
-            활동을 통해 모은 스티커를 한눈에 정리한 개인 컬렉션입니다.
+            {t("활동을 통해 모은 스티커를 한눈에 정리한 개인 컬렉션입니다.")}
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 min-w-[220px]">
-          <StatCard label="획득" value={ownedCount} />
-          <StatCard label="전체" value={visibleStickers.length} />
-          <StatCard label="달성률" value={`${percent}%`} />
+          <StatCard label={t("획득")} value={ownedCount} />
+          <StatCard label={t("전체")} value={visibleStickers.length} />
+          <StatCard label={t("달성률")} value={`${percent}%`} />
         </div>
       </div>
 
@@ -127,7 +128,7 @@ export default function StickerGrid({
               </div>
 
               <div className="mt-3 text-sm leading-6 opacity-75">
-                {sticker.desc}
+                {t(sticker.desc)}
               </div>
             </article>
           );

@@ -79,6 +79,7 @@ import ImageLightbox from "../components/view/ImageLightbox";
 import EditorInfoBox from "../components/view/EditorInfoBox";
 import MoreFromEditor from "../components/view/MoreFromEditor";
 import { isAdminEmail } from "../constants/admin";
+import { t } from "../i18n/index.js";
 
 function clamp01(v) {
   const n = Number(v || 0);
@@ -327,7 +328,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     const before = isSaved(editionNo);
 
     if (!user?.uid) {
-      toast("저장은 로그인 후 가능해요.");
+      toast(t("저장은 로그인 후 가능해요."));
       return;
     }
 
@@ -344,10 +345,10 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         if (articleRef && Number(saveCount) > 0) batch.update(articleRef, { saves: increment(-1) });
         await batch.commit();
         bumpStat("saves", -1);
-        toast("저장 해제됨");
+        toast(t("저장 해제됨"));
       } catch (e) {
         console.error(e);
-        toast(`저장 해제 실패: ${e?.message || e}`);
+        toast(t("저장 해제 실패: {reason}", { reason: e?.message || e }));
       }
       return;
     }
@@ -421,21 +422,21 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
       if (counted && articleRef) bumpStat("saves", 1);
       if (typeof nextUnique === "number") {
         trackEvent("save", { editionNo, saveUniqueCount: nextUnique });
-        toast(`저장 완료! (유니크 저장 ${nextUnique})`);
+        toast(t("저장 완료! (유니크 저장 {n})", { n: nextUnique }));
       } else {
         trackEvent("save", { editionNo }, { xp: 0 });
-        toast("저장 완료!");
+        toast(t("저장 완료!"));
       }
     } catch (e) {
       console.error(e);
-      toast(`저장 실패: ${e?.message || e}`);
+      toast(t("저장 실패: {reason}", { reason: e?.message || e }));
     }
   };
 
   const onToggleLike = async () => {
     if (!article?.editionNo || !articleDocId) return;
     if (!user?.uid) {
-      toast("좋아요는 로그인 후 가능해요.");
+      toast(t("좋아요는 로그인 후 가능해요."));
       return;
     }
     if (likePending.current) return;
@@ -463,7 +464,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     } catch (e) {
       console.warn("[ViewPage] like update failed:", e?.message || e);
       setLikedState({ key: likeKey, value: !next });
-      toast("좋아요를 저장하지 못했어요.");
+      toast(t("좋아요를 저장하지 못했어요."));
     } finally {
       likePending.current = false;
     }
@@ -502,11 +503,11 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
 
       const ok = await copyToClipboard(url);
       if (!ok) {
-        toast("복사에 실패했어요.");
+        toast(t("복사에 실패했어요."));
         return;
       }
 
-      toast("링크를 복사했어요.");
+      toast(t("링크를 복사했어요."));
 
       await trackEventOnce("share", `share_${editionNo}`, {
         editionNo,
@@ -525,7 +526,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
       }
 
       console.warn("[share] failed:", e?.message || e);
-      toast("공유에 실패했어요.");
+      toast(t("공유에 실패했어요."));
     }
   };
 
@@ -592,7 +593,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
       )}
 
       <article className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
-        {linkedExhibition && <p className="uf-reader-edition"><Link to={exhibitionPath(linkedExhibition.slug)}>전시별 목차 · {linkedExhibition.title} ↗</Link></p>}
+        {linkedExhibition && <p className="uf-reader-edition"><Link to={exhibitionPath(linkedExhibition.slug)}>{t("전시별 목차 ·")}{" "}{linkedExhibition.title} ↗</Link></p>}
         <ParentArticleLink parent={relations.parent} />
         <ArticleBody ref={bodyRef} article={article} editor={editor} onShareQuote={openShare} />
 

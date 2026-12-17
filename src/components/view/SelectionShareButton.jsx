@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Share2 } from "lucide-react";
+import { t } from "../../i18n/index.js";
 
 const MIN_LENGTH = 6;
 
@@ -42,7 +43,7 @@ export default function SelectionShareButton({ root, onShare }) {
       // Keep the selection alive while pressing.
       onPointerDown={(event) => event.preventDefault()}
       onClick={() => { onShare(selection.text); window.getSelection()?.removeAllRanges(); }}>
-      <Share2 size={14} aria-hidden="true" /> 카드로 공유
+      <Share2 size={14} aria-hidden="true" />{" "}{t("카드로 공유")}
     </button>
   );
 }

@@ -7,6 +7,7 @@ import { usePollResults } from "../../hooks/usePollResults";
 import { usePollMeta } from "../../hooks/usePollMeta";
 import { trackEventOnce } from "../../lib/trackEvent";
 import { isAdminEmail } from "../../constants/admin";
+import { t } from "../../i18n/index.js";
 
 const MAX_OPTIONS = 6;
 const MIN_OPTIONS = 2;
@@ -19,15 +20,15 @@ export default function UfPollNodeView(props) {
   const { node, updateAttributes, editor } = props;
   const editable = editor?.isEditable ?? false;
 
-  const { pollKey, question = "투표", options } = node.attrs || {};
+  const { pollKey, question = t("투표"), options } = node.attrs || {};
 
   const safeOptions = useMemo(() => {
     const safeOptionsRaw = Array.isArray(options) ? options : [];
     if (safeOptionsRaw.length > 0) return safeOptionsRaw;
     return editable
       ? [
-          { id: "a", text: "옵션 1" },
-          { id: "b", text: "옵션 2" },
+          { id: "a", text: t("옵션 1") },
+          { id: "b", text: t("옵션 2") },
         ]
       : [];
   }, [editable, options]);
@@ -49,9 +50,9 @@ export default function UfPollNodeView(props) {
 
   const vote = async (optionId) => {
     setVoteError("");
-    if (!user) return setVoteError("투표는 로그인 후 가능해요.");
-    if (!pollKey) return setVoteError("pollKey가 없어요. (에디터에서 다시 생성 필요)");
-    if (isClosed) return setVoteError("투표가 마감되었어요.");
+    if (!user) return setVoteError(t("투표는 로그인 후 가능해요."));
+    if (!pollKey) return setVoteError(t("pollKey가 없어요. (에디터에서 다시 생성 필요)"));
+    if (isClosed) return setVoteError(t("투표가 마감되었어요."));
 
     try {
       await setDoc(doc(db, "polls", String(pollKey), "votes", user.uid), {
@@ -67,7 +68,7 @@ export default function UfPollNodeView(props) {
       );
     } catch (e) {
       console.error(e);
-      setVoteError("투표 저장에 실패했어요. (이미 투표했거나 권한/마감 상태)");
+      setVoteError(t("투표 저장에 실패했어요. (이미 투표했거나 권한/마감 상태)"));
     }
   };
 
@@ -76,7 +77,7 @@ export default function UfPollNodeView(props) {
   const addOption = () => {
     const next = [...safeOptions];
     if (next.length >= MAX_OPTIONS) return;
-    next.push({ id: makeId(), text: `옵션 ${next.length + 1}` });
+    next.push({ id: makeId(), text: t("옵션 {n}", { n: next.length + 1 }) });
     updateAttributes({ options: next });
   };
 
@@ -108,7 +109,7 @@ export default function UfPollNodeView(props) {
       );
     } catch (e) {
       console.error(e);
-      setVoteError("마감 토글에 실패했어요.");
+      setVoteError(t("마감 토글에 실패했어요."));
     }
   };
 
@@ -124,7 +125,7 @@ export default function UfPollNodeView(props) {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               className="w-full text-lg font-black bg-transparent outline-none border-b border-zinc-200 dark:border-zinc-800 pb-2"
-              placeholder="투표 질문"
+              placeholder={t("투표 질문")}
             />
           ) : (
             <div className="text-lg font-black">{question}</div>
@@ -132,7 +133,7 @@ export default function UfPollNodeView(props) {
 
           <div className="flex items-center gap-2">
             <div className="text-xs font-black text-zinc-500">
-              {loadingMeta ? "상태…" : isClosed ? "마감됨" : "진행중"}
+              {loadingMeta ? t("상태…") : isClosed ? t("마감됨") : t("진행중")}
             </div>
 
             {isAdmin && (
@@ -146,9 +147,9 @@ export default function UfPollNodeView(props) {
                     ? "bg-zinc-900 text-white dark:bg-white dark:text-black"
                     : "bg-white dark:bg-zinc-950",
                 ].join(" ")}
-                title="관리자 전용"
+                title={t("관리자 전용")}
               >
-                {isClosed ? "재오픈" : "마감"}
+                {isClosed ? t("재오픈") : t("마감")}
               </button>
             )}
           </div>
@@ -167,16 +168,16 @@ export default function UfPollNodeView(props) {
                       value={o.text || ""}
                       onChange={(e) => updateOptionText(o.id, e.target.value)}
                       className="flex-1 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm"
-                      placeholder="옵션 텍스트"
+                      placeholder={t("옵션 텍스트")}
                     />
                     <button
                       onClick={() => removeOption(o.id)}
                       disabled={!canRemove}
                       className="px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-black text-zinc-500 hover:text-red-600 disabled:opacity-40 disabled:hover:text-zinc-500"
                       type="button"
-                      title={canRemove ? "옵션 삭제" : `최소 ${MIN_OPTIONS}개는 유지해야 해요`}
+                      title={canRemove ? t("옵션 삭제") : t("최소 {n}개는 유지해야 해요", { n: MIN_OPTIONS })}
                     >
-                      삭제
+                      {t("삭제")}
                     </button>
                   </div>
                 ) : (
@@ -209,7 +210,7 @@ export default function UfPollNodeView(props) {
 
         <div className="mt-4 flex items-center justify-between gap-3">
           <div className="text-xs text-zinc-500">
-            총 <b>{total}</b>표
+            {t("총")}{" "}<b>{total}</b>{t("표")}
           </div>
 
           {editable ? (
@@ -219,19 +220,19 @@ export default function UfPollNodeView(props) {
                 disabled={!canAdd}
                 className="px-3 py-2 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-black disabled:opacity-40"
                 type="button"
-                title={canAdd ? "옵션 추가" : `최대 ${MAX_OPTIONS}개까지 가능`}
+                title={canAdd ? t("옵션 추가") : t("최대 {n}개까지 가능", { n: MAX_OPTIONS })}
               >
-                옵션 추가
+                {t("옵션 추가")}
               </button>
 
               <span className="text-[11px] font-bold text-zinc-400">
-                (최대 {MAX_OPTIONS} / 최소 {MIN_OPTIONS})
+                {t("(최대 {max} / 최소 {min})", { max: MAX_OPTIONS, min: MIN_OPTIONS })}
               </span>
             </div>
           ) : (
             <div className="text-xs text-zinc-500">
               {voteError && <span className="text-red-600 font-black">{voteError}</span>}
-              {!voteError && isClosed && <span className="font-black">투표가 마감되었어요.</span>}
+              {!voteError && isClosed && <span className="font-black">{t("투표가 마감되었어요.")}</span>}
             </div>
           )}
         </div>

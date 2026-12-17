@@ -43,6 +43,8 @@ import {
 } from "./components/debug/debugHooks";
 import { useTheme } from "./hooks/useTheme";
 import ThemeToggle from "./components/common/ThemeToggle";
+import LanguageToggle from "./components/common/LanguageToggle";
+import { t, useLang } from "./i18n/index.js";
 import { useNetworkConfig } from "./hooks/useNetworkConfig";
 import { getSiteLinks } from "./lib/siteLinks";
 import { reportClientError } from "./lib/runtimeDiagnostics";
@@ -59,8 +61,12 @@ function safeNicknameFromDisplayName(displayName) {
 // ----------------------------------------------------------------------------
 // Shared Components
 // ----------------------------------------------------------------------------
+// Staff screens stay in Korean and are never remounted by a language change.
+const STAFF_PATH = /^\/(write|edit|admin)(\/|$)/;
+
 const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
   const location = useLocation();
+  useLang();
   const [openPath, setOpenPath] = useState(null);
   const menuOpen = openPath === location.pathname;
 
@@ -70,7 +76,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
 
   return (
     <nav
-      aria-label="주 메뉴"
+      aria-label={t("주 메뉴")}
       className={`uf-site-nav h-[72px] shrink-0 border-b px-4 sm:px-6 lg:px-10 flex justify-between gap-4 items-center sticky top-0 z-100 ${
         isDarkMode ? "bg-black/95 border-zinc-800 text-white" : "bg-white/95 border-zinc-200 text-zinc-900"
       } backdrop-blur-md`}
@@ -78,7 +84,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
       <div className="flex min-w-0 items-center gap-10 xl:gap-14">
         <Link
           to="/"
-          aria-label="U# 홈"
+          aria-label={t("U# 홈")}
           className="shrink-0 text-[40px] leading-none font-black italic tracking-normal hover:text-[#004aad] transition-colors"
         >
           U<span className="text-[#004aad]">#</span>
@@ -92,7 +98,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
               location.pathname === "/" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            아카이브
+            {t("아카이브")}
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -107,7 +113,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
               location.pathname === "/about" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            소개
+            {t("소개")}
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/about" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -122,7 +128,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
               location.pathname === "/mylibrary" ? (isDarkMode ? "text-white" : "text-black") : ""
             }`}
           >
-            내 서재
+            {t("내 서재")}
             <span
               className={`absolute -bottom-2 left-0 h-1 bg-[#004aad] transition-all duration-500 ${
                 location.pathname === "/mylibrary" ? "w-full" : "w-0 group-hover:w-1/2"
@@ -153,7 +159,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
         {canWrite && (
           <Link
             to="/write"
-            aria-label="글쓰기"
+            aria-label={t("글쓰기")}
             className={`h-11 w-11 inline-flex items-center justify-center rounded-md hover:bg-[#004aad]/10 transition-colors ${
               location.pathname === "/write"
                 ? "text-[#004aad] bg-[#004aad]/5"
@@ -165,13 +171,14 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
           </Link>
         )}
 
+        {STAFF_PATH.test(location.pathname) ? null : <LanguageToggle />}
         <ThemeToggle isDarkMode={isDarkMode} onToggle={toggleTheme} compact />
 
         {user ? (
           <button
             onClick={onLogout}
-            aria-label="로그아웃"
-            title="로그아웃"
+            aria-label={t("로그아웃")}
+            title={t("로그아웃")}
             className="h-11 w-11 inline-flex items-center justify-center rounded-md text-zinc-500 hover:bg-red-500/5 hover:text-red-500 transition-colors"
             type="button"
           >
@@ -183,16 +190,16 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
             className="min-h-11 px-3 text-[13px] font-medium tracking-normal hover:text-[#004aad] transition-colors"
             type="button"
           >
-            로그인
+            {t("로그인")}
           </button>
         )}
         <button
           type="button"
           className="lg:hidden h-11 w-11 inline-flex items-center justify-center text-[var(--uf-text)]"
-          aria-label={menuOpen ? "메뉴 닫기" : "메뉴 열기"}
+          aria-label={menuOpen ? t("메뉴 닫기") : t("메뉴 열기")}
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
-          title={menuOpen ? "메뉴 닫기" : "메뉴 열기"}
+          title={menuOpen ? t("메뉴 닫기") : t("메뉴 열기")}
           onClick={() => setOpenPath(menuOpen ? null : location.pathname)}
         >
           {menuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -205,7 +212,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
             document.querySelector('[aria-controls="mobile-navigation"]')?.focus();
           }
         }}>
-          {[{ to: "/#archive", label: "아카이브" }, { to: "/about", label: "소개" }, { to: "/mylibrary", label: "내 서재" }, ...(canWrite ? [{ to: "/write", label: "글쓰기" }] : []), ...(isAdmin ? [{ to: "/admin", label: "관리" }] : [])].map((item) => (
+          {[{ to: "/#archive", label: t("아카이브") }, { to: "/about", label: t("소개") }, { to: "/mylibrary", label: t("내 서재") }, ...(canWrite ? [{ to: "/write", label: "글쓰기" }] : []), ...(isAdmin ? [{ to: "/admin", label: "관리" }] : [])].map((item) => (
             <Link key={item.to} to={item.to} className="flex items-center min-h-11 text-sm font-bold" aria-current={location.pathname === item.to ? "page" : item.to === "/#archive" && location.pathname === "/" && location.hash === "#archive" ? "location" : undefined} onClick={() => setOpenPath(null)}>{item.label}</Link>
           ))}
         </div>
@@ -223,7 +230,7 @@ const GlobalFooter = () => {
       <div className="space-y-6">
         <p className="text-[#004aad] tracking-[1.2em]">/ CONTACT</p>
         <div className="space-y-3 opacity-50 dark:text-white">
-          <p>서울특별시 종로구 인사동4길 17, 108호</p>
+          <p>{t("서울특별시 종로구 인사동4길 17, 108호")}</p>
           <p>0502-1322-8906</p>
         </div>
       </div>
@@ -318,6 +325,10 @@ const NotFound = () => (
 // ----------------------------------------------------------------------------
 function AppShell() {
   const { resolvedTheme, isDarkMode, toggleTheme } = useTheme();
+  const lang = useLang();
+  const { pathname: currentPath } = useLocation();
+  // Reader pages redraw in the new language; staff pages keep their state.
+  const pageKey = STAFF_PATH.test(currentPath) ? "staff" : lang;
 
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -359,7 +370,7 @@ function AppShell() {
   useEffect(() => {
     getRedirectResult(auth).catch((e) => {
       console.error("[App] google redirect login error:", e);
-      setLoginError("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요.");
+      setLoginError(t("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요."));
     });
   }, []);
 
@@ -445,7 +456,7 @@ function AppShell() {
           reportClientError(error, { source: "profile" });
           setRole("user");
           setRoleLoading(false);
-          onToast("프로필을 불러오지 못했어요. 잠시 후 다시 로그인해 주세요.");
+          onToast(t("프로필을 불러오지 못했어요. 잠시 후 다시 로그인해 주세요."));
         }
       },
       (e) => {
@@ -490,10 +501,10 @@ function AppShell() {
           await signInWithRedirect(auth, googleProvider);
         } catch (redirectError) {
           console.error("[App] google redirect login error:", redirectError);
-          setLoginError("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요.");
+          setLoginError(t("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요."));
         }
       } else {
-        setLoginError("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요.");
+        setLoginError(t("구글 로그인에 실패했어요. 일반 브라우저에서 다시 시도해 주세요."));
       }
     } finally {
       loginPending.current = false;
@@ -540,21 +551,21 @@ function AppShell() {
           <InstallPrompt />
           {updateAvailable && (
             <div role="status" className="relative flex flex-wrap items-center justify-between gap-3 bg-[var(--uf-surface-strong)] px-6 py-3 text-sm">
-              <p>새 버전이 준비되었습니다. 작성 중인 내용을 저장한 후 업데이트해 주세요.</p>
-              <button type="button" className="min-h-11 px-3 underline" onClick={() => window.dispatchEvent(new Event("uf:apply-update"))}>업데이트</button>
+              <p>{t("새 버전이 준비되었습니다. 작성 중인 내용을 저장한 후 업데이트해 주세요.")}</p>
+              <button type="button" className="min-h-11 px-3 underline" onClick={() => window.dispatchEvent(new Event("uf:apply-update"))}>{t("업데이트")}</button>
             </div>
           )}
 
           {loginError && (
             <div role="alert" className="relative px-6 py-3 text-sm text-red-700 bg-red-50 dark:text-red-200 dark:bg-red-950">
               {loginError}
-              <a href={window.location.origin + window.location.pathname} target="_blank" rel="noopener noreferrer" className="ml-3 underline">브라우저에서 열기</a>
+              <a href={window.location.origin + window.location.pathname} target="_blank" rel="noopener noreferrer" className="ml-3 underline">{t("브라우저에서 열기")}</a>
             </div>
           )}
 
           <main className="relative">
             <Suspense fallback={<RouteLoading />}>
-            <Routes>
+            <Routes key={pageKey}>
               <Route
                 path="/"
                 element={
@@ -639,7 +650,7 @@ function AppShell() {
           {toast && (
             <div role="status" aria-live="polite" className="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 z-[300] flex items-center gap-3 rounded-lg bg-[var(--uf-text)] text-[var(--uf-bg)] p-4 shadow-lg">
               <p className="min-w-0 flex-1 text-sm break-words">{toast.message}</p>
-              <button type="button" aria-label="알림 닫기" title="알림 닫기" className="h-11 w-11 shrink-0 flex items-center justify-center" onClick={() => setToast(null)}><X size={18} /></button>
+              <button type="button" aria-label={t("알림 닫기")} title={t("알림 닫기")} className="h-11 w-11 shrink-0 flex items-center justify-center" onClick={() => setToast(null)}><X size={18} /></button>
             </div>
           )}
         </div>

@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { t } from "../i18n/index.js";
 
 const NICK_MIN = 2;
 const NICK_MAX = 20;
 
 function validateNickname(name) {
   const v = String(name || "").trim();
-  if (v.length < NICK_MIN) return `닉네임은 최소 ${NICK_MIN}자`;
-  if (v.length > NICK_MAX) return `닉네임은 최대 ${NICK_MAX}자`;
-  if (/\s/.test(v)) return "닉네임에는 공백을 넣을 수 없어요";
+  if (v.length < NICK_MIN) return t("닉네임은 최소 {n}자", { n: NICK_MIN });
+  if (v.length > NICK_MAX) return t("닉네임은 최대 {n}자", { n: NICK_MAX });
+  if (/\s/.test(v)) return t("닉네임에는 공백을 넣을 수 없어요");
   return null;
 }
 
@@ -45,7 +46,7 @@ export function useNicknameEditor({ user, profile, toast }) {
     if (!user || !profile) return;
 
     if (!canChange) {
-      setErr("닉네임은 1회만 변경할 수 있어요.");
+      setErr(t("닉네임은 1회만 변경할 수 있어요."));
       return;
     }
 
@@ -70,11 +71,11 @@ export function useNicknameEditor({ user, profile, toast }) {
         { merge: true }
       );
 
-      toast("닉네임 변경 완료!");
+      toast(t("닉네임 변경 완료!"));
       setShowIntro(false);
     } catch (e) {
       console.error(e);
-      setErr("저장 실패(권한/규칙 확인)");
+      setErr(t("저장 실패(권한/규칙 확인)"));
     } finally {
       setSavingNick(false);
     }
