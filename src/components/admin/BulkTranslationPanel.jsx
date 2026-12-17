@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useEditor } from "@tiptap/react";
+import { EditorContent, useEditor } from "@tiptap/react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { db } from "../../firebase/config";
 import { createEditorConfig } from "../../tiptap/editorConfig";
@@ -67,6 +67,8 @@ export default function BulkTranslationPanel({ user, onToast }) {
   return (
     <section className="mt-12 border-t border-[var(--uf-border)] pt-8" aria-label="영문판">
       <h2 className="text-2xl font-black italic uppercase">English Editions</h2>
+      {/* The editor that rebuilds each article; mounted so its blocks render. */}
+      <div hidden aria-hidden="true"><EditorContent editor={editor} /></div>
       <p className="mt-2 text-sm opacity-70">영문판은 초안으로 만들어지고, 각 글의 영문판 화면에서 검토 후 '영문 공개'를 눌러야 독자에게 보여요.</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" disabled={running || !rows || !missing.length} onClick={runAll}
