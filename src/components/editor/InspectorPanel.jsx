@@ -157,8 +157,10 @@ export default function InspectorPanel({ editor, isDarkMode, onToast, embedded =
   return (
     <aside
       className={[
-        embedded ? "uf-inspector-embedded" : "hidden xl:block fixed right-0 top-[80px] bottom-0 z-40 w-[320px]",
-        "overflow-y-auto overscroll-contain",
+        // Embedded in the editor's side panel, which already scrolls. A second scroll
+        // box here would swallow the wheel without moving (it is never taller than
+        // its content), so the panel could not be scrolled over a selected block.
+        embedded ? "uf-inspector-embedded" : "hidden xl:block fixed right-0 top-[80px] bottom-0 z-40 w-[320px] overflow-y-auto overscroll-contain",
         "border-l",
         isDarkMode ? "border-zinc-900 bg-zinc-950" : "border-zinc-100 bg-white",
       ].join(" ")}

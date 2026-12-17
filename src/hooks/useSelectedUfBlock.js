@@ -1,5 +1,6 @@
 // src/hooks/useSelectedUfBlock.js
 import { useEffect, useState } from "react";
+import { followBlock } from "../lib/editorBlockTracking";
 
 /**
  * selection 기준으로 현재 편집 중인 UF 블록을 찾아준다.
@@ -70,11 +71,9 @@ export function useSelectedUfBlock(editor) {
     const update = ({ transaction } = {}) => {
       // Keep the input's target through document edits and selection changes.
       if (current && document.activeElement?.closest('[data-uf-quick-settings]')) {
-        const mapped = transaction?.mapping.mapResult(current.pos, 1);
-        const pos = mapped?.pos ?? current.pos;
-        const node = !mapped?.deleted && editor.state.doc.nodeAt(pos);
-        current = node?.type === current.node.type
-          ? { ...current, pos, node, attrs: node.attrs, content: node.content?.toJSON?.() || [] }
+        const next = transaction ? followBlock(transaction.mapping, editor.state.doc, current) : current;
+        current = next
+          ? { ...current, pos: next.pos, node: next.node, attrs: next.node.attrs, content: next.node.content?.toJSON?.() || [] }
           : null;
       } else {
         current = findBlock();
