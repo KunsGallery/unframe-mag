@@ -33,6 +33,7 @@ const EditorPage = lazy(() => import("./Pages/EditorPage"));
 const MyPage = lazy(() => import("./Pages/MyPage"));
 const ViewPage = lazy(() => import("./Pages/ViewPage"));
 const AdminPage = lazy(() => import("./Pages/AdminPage"));
+const TranslationEditor = lazy(() => import("./Pages/TranslationEditor"));
 import ErrorBoundary from "./components/debug/ErrorBoundary";
 import {
   MobileDebugRuntimeOverlay,
@@ -62,7 +63,7 @@ function safeNicknameFromDisplayName(displayName) {
 // Shared Components
 // ----------------------------------------------------------------------------
 // Staff screens stay in Korean and are never remounted by a language change.
-const STAFF_PATH = /^\/(write|edit|admin)(\/|$)/;
+const STAFF_PATH = /^\/(write|edit|admin|translate)(\/|$)/;
 
 const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
   const location = useLocation();
@@ -637,6 +638,15 @@ function AppShell() {
                       role={effectiveRole}
                       onToast={onToast}
                     />
+                  </RequireRole>
+                }
+              />
+
+              <Route
+                path="/translate/:editionNo"
+                element={
+                  <RequireRole user={user} role={effectiveRole} allow={["admin", "editor"]} loading={authLoading || roleLoading}>
+                    <TranslationEditor user={user} isDarkMode={isDarkMode} onToast={onToast} />
                   </RequireRole>
                 }
               />

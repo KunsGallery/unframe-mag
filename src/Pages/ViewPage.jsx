@@ -589,10 +589,14 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
               INSTAGRAM CAROUSEL
             </button>
           ) : null}
+          {isAdmin && article.status === "published" ? (
+            <Link to={`/translate/${article.editionNo}`} className="uf-carousel-launch">ENGLISH EDITION</Link>
+          ) : null}
         </div>
       )}
 
-      <article className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
+      <article className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20" lang={article.lang || "ko"}>
+        {article.koreanOnly ? <p className="uf-reader-notice" role="note" lang="en">{t("이 글은 한국어로만 읽을 수 있어요.")}</p> : null}
         {linkedExhibition && <p className="uf-reader-edition"><Link to={exhibitionPath(linkedExhibition.slug)}>{t("전시별 목차 ·")}{" "}{linkedExhibition.title} ↗</Link></p>}
         <ParentArticleLink parent={relations.parent} />
         <ArticleBody ref={bodyRef} article={article} editor={editor} onShareQuote={openShare} />
@@ -622,7 +626,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
       <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} />
       {carouselOpen ? (
         <Suspense fallback={null}>
-          <CarouselStudio article={article} user={user} onClose={() => setCarouselOpen(false)} onToast={toast} />
+          <CarouselStudio article={article.original || article} user={user} onClose={() => setCarouselOpen(false)} onToast={toast} />
         </Suspense>
       ) : null}
       {shareRequest ? (

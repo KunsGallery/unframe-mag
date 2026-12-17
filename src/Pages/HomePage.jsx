@@ -310,7 +310,7 @@ function ReaderBoard() {
 }
 
 export default function HomePage({ isDarkMode, onToast }) {
-  const { articles, loading, error, retry } = usePublicArticleIndex();
+  const { articles, loading, error, retry } = usePublicArticleIndex({ localize: true });
   const { hash } = useLocation();
   useEffect(() => {
     if (hash !== '#archive' || loading || error) return;

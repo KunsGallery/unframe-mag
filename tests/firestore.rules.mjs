@@ -243,3 +243,23 @@ test("the draft review flag stays private and can be saved through existing auth
   assert.equal(summary.exists(), false);
   assert.equal((await getDoc(ready)).data().status, "draft");
 });
+
+test("English editions stay hidden until published, and only staff write them", async () => {
+  const reader = user("reader");
+  const editor = user("editor", "editor@example.com");
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const ref = (db) => doc(db, "articles", "existing", "translations", "en");
+  await assertSucceeds(getDoc(ref(anonymous)));
+  await assertFails(setDoc(ref(reader), { status: "draft", title: "x" }));
+  await assertSucceeds(setDoc(ref(editor), { status: "draft", title: "Garden", contentHTML: "<p>Body</p>" }));
+  await assertFails(getDoc(ref(anonymous)));
+  await assertFails(setDoc(ref(editor), { status: "live" }, { merge: true }));
+  await assertFails(setDoc(doc(editor, "articles", "existing", "translations", "fr"), { status: "draft" }));
+  await assertSucceeds(setDoc(ref(editor), { status: "published" }, { merge: true }));
+  await assertSucceeds(getDoc(ref(anonymous)));
+  await assertSucceeds(getDoc(doc(anonymous, "translationSummaries", "existing")));
+  await assertFails(setDoc(doc(reader, "translationSummaries", "existing"), { title: "x" }));
+  await assertSucceeds(setDoc(doc(editor, "translationSummaries", "existing"), { editionNo: "006", title: "Garden" }));
+  await assertFails(getDoc(doc(reader, "translationSettings", "glossary")));
+  await assertSucceeds(setDoc(doc(editor, "translationSettings", "glossary"), { text: "정보람 = Jeong Boram" }));
+});

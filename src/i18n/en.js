@@ -1,6 +1,7 @@
 // English for the reader-facing screens, keyed by the Korean source text.
 // Placeholders like {n} must match the Korean key.
 export const EN = {
+  "이 글은 한국어로만 읽을 수 있어요.": "This article is available in Korean only.",
   "주 메뉴": "Main menu",
   "U# 홈": "U# home",
   "아카이브": "Archive",

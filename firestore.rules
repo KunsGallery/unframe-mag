@@ -132,6 +132,15 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // English edition. Readers see it only after staff publish it; a
+      // missing document reads as empty so the page can fall back to Korean.
+      match /translations/{lang} {
+        allow read: if resource == null || resource.data.status == 'published' || canWrite();
+        allow create, update: if canWrite() && lang == 'en'
+          && request.resource.data.status in ['draft', 'published'];
+        allow delete: if isAdmin();
+      }
+
       match /history/{historyId} {
         function ownsArticle() {
           return canWrite() && (isAdmin()
@@ -212,6 +221,25 @@ service cloud.firestore {
     }
 
     match /carouselAiUsage/{dayId} {
+      allow read, write: if isAdmin();
+    }
+
+    /* ---------------------------
+       ENGLISH EDITIONS
+       translationSummaries: public English card text for archive lists.
+       translationSettings: the glossary staff keep for names and titles.
+       translationAiUsage: daily count of translation AI calls.
+    --------------------------- */
+    match /translationSummaries/{docId} {
+      allow read: if true;
+      allow write: if canWrite();
+    }
+
+    match /translationSettings/{docId} {
+      allow read, write: if canWrite();
+    }
+
+    match /translationAiUsage/{dayId} {
       allow read, write: if isAdmin();
     }
 

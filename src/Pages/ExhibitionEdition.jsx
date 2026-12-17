@@ -16,7 +16,7 @@ function EditionArticles({ articles }) {
 
 export default function ExhibitionEdition() {
   const { slug } = useParams();
-  const { articles, loading, error, retry } = usePublicArticleIndex();
+  const { articles, loading, error, retry } = usePublicArticleIndex({ localize: true });
   const edition = groupExhibitions(articles).find((item) => item.slug === slug);
   return <div className="uf-edition">
     <Link className="uf-edition-back" to="/#archive"><ArrowLeft size={16} aria-hidden="true" />{" "}{t("아카이브")}</Link>
