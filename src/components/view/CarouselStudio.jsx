@@ -5,7 +5,8 @@ import CarouselColorPicker from "./CarouselColorPicker";
 import { normalizeTheme } from "../../lib/carouselTheme";
 import { loadCarousel, requestCarouselAi, saveCarousel } from "../../lib/carouselApi";
 import SlideCanvas from "./CarouselSlideCanvas";
-import { CLIPPED_LABELS, copyText, exportCarouselFiles, renderCarouselFiles } from "../../lib/carouselExport";
+import { CLIPPED_LABELS, copyText } from "../../lib/carouselExport";
+import { useCarouselExport } from "./useCarouselExport";
 import CarouselEnglishPanel from "./CarouselEnglishPanel";
 import {
   CAROUSEL_LIMITS,
@@ -111,6 +112,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   const theme = normalizeTheme(carousel?.theme);
   const selectedIndex = Math.max(0, slides.findIndex((slide) => slide.id === selectedId));
   const selected = slides[selectedIndex];
+  const { shareReady, exportCarousel } = useCarouselExport({ enabled: status === "ready" && view === "ko", slides, assets, article, color: theme.color, titleSize: theme.titleSize });
   const hashtags = normalizeHashtags(hashtagText);
   const unavailable = assets.ready
     ? [...(assets.cover ? [] : [-1]), ...bodyImages.filter((image) => !assets.images[image.index]).map((image) => image.index)]
@@ -205,18 +207,20 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   };
 
   const exportAll = async (mode) => {
+    if (busy) return;
     setBusy("export");
     setError("");
     try {
-      const files = await renderCarouselFiles({ slides, assets, article, theme });
-      const outcome = await exportCarouselFiles(files, mode, article.title || "UNFRAME");
-      if (outcome === "downloaded") onToast?.(`${files.length}장을 저장했어요.`);
+      const { outcome, count } = await exportCarousel(mode);
+      if (outcome === "saved") onToast?.(`${count}장을 저장했어요.`);
+      if (outcome === "saved-instead") onToast?.(`바로 공유하지 못해 ${count}장을 저장했어요. 갤러리에서 올려 주세요.`);
     } catch {
       setError("이미지를 만들지 못했어요. 사진을 불러오지 못한 장이 있으면 이미지를 '없음'으로 바꿔 보세요.");
     } finally {
       setBusy(null);
     }
   };
+
 
   const captionWithTags = `${carousel?.caption || ""}${hashtags.length ? `\n\n${formatHashtags(hashtags)}` : ""}`;
 
@@ -348,7 +352,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
             <footer>
               <button type="button" disabled={!!busy || !!rewritingId} onClick={generate}><Sparkles size={16} aria-hidden="true" /> {busy === "generate" ? "만드는 중…" : "처음부터 다시"}</button>
               <button type="button" disabled={!!busy || !assets.ready} onClick={() => exportAll("download")}><Download size={16} aria-hidden="true" /> PNG 전체 저장</button>
-              <button type="button" disabled={!!busy || !assets.ready} onClick={() => exportAll("share")}><Share size={16} aria-hidden="true" /> 공유</button>
+              <button type="button" disabled={!!busy || !shareReady} onClick={() => exportAll("share")} title="인스타그램·카카오톡 등으로 바로 보내요"><Share size={16} aria-hidden="true" /> {shareReady ? "공유" : "공유 준비 중…"}</button>
               <button type="button" className="uf-primary" disabled={!!busy || !dirty} onClick={save}><Save size={16} aria-hidden="true" /> {busy === "save" ? "저장 중…" : dirty ? "저장" : "저장됨"}</button>
             </footer>
           </>

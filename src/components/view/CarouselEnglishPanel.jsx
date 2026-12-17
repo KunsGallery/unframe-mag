@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Download, Languages, RefreshCw, Save, Share } from "lucide-react";
 import SlideCanvas from "./CarouselSlideCanvas";
-import { CLIPPED_LABELS, copyText, exportCarouselFiles, renderCarouselFiles } from "../../lib/carouselExport";
+import { CLIPPED_LABELS, copyText } from "../../lib/carouselExport";
+import { useCarouselExport } from "./useCarouselExport";
 import { loadEnglishCarousel, requestCarouselAi, saveEnglishCarousel } from "../../lib/carouselApi";
 import { loadGlossary } from "../../lib/articleTranslationApi";
 import { formatHashtags, normalizeHashtags } from "../../lib/carouselModel";
@@ -86,6 +87,7 @@ export default function CarouselEnglishPanel({ hidden, article, user, korean, ko
   const sourceSlide = korean.slides.find((slide) => slide.id === selected?.id);
   const hashtags = normalizeHashtags(hashtagText);
   const title = english?.title || article.title || "";
+  const { shareReady, exportCarousel } = useCarouselExport({ enabled: !hidden && status === "ready" && !!english, slides, assets, article, color: theme.color, titleSize: theme.titleSize, lang: "en", title });
   const missing = english ? missingEnglish(korean.slides, english) : [];
   const nowByKey = english ? englishTextsByKey(korean.slides, english) : {};
   const stale = english ? staleGlossItems(korean, english, { title: article.title }) : [];
@@ -161,18 +163,20 @@ export default function CarouselEnglishPanel({ hidden, article, user, korean, ko
   };
 
   const exportAll = async (mode) => {
+    if (busy) return;
     setBusy("export");
     setError("");
     try {
-      const files = await renderCarouselFiles({ slides, assets, article, theme, lang: "en", title });
-      const outcome = await exportCarouselFiles(files, mode, title || "UNFRAME");
-      if (outcome === "downloaded") onToast?.(`영문 ${files.length}장을 저장했어요.`);
+      const { outcome, count } = await exportCarousel(mode);
+      if (outcome === "saved") onToast?.(`영문 ${count}장을 저장했어요.`);
+      if (outcome === "saved-instead") onToast?.(`바로 공유하지 못해 영문 ${count}장을 저장했어요. 갤러리에서 올려 주세요.`);
     } catch {
       setError("이미지를 만들지 못했어요. 사진을 불러오지 못한 장이 있으면 한글 탭에서 이미지를 '없음'으로 바꿔 보세요.");
     } finally {
       setBusy(null);
     }
   };
+
 
   const captionWithTags = `${english?.caption || ""}${hashtags.length ? `\n\n${formatHashtags(hashtags)}` : ""}`;
   const translateButton = (
@@ -260,7 +264,7 @@ export default function CarouselEnglishPanel({ hidden, article, user, korean, ko
               <RefreshCw size={16} aria-hidden="true" className={busy === "gloss" ? "is-spinning" : undefined} /> {busy === "gloss" ? "뜻 확인하는 중…" : stale.length ? `뜻 다시 확인 (${stale.length}칸) · 약 10~30원` : "뜻 확인 완료"}
             </button>
             <button type="button" disabled={!!busy || !assets.ready} onClick={() => exportAll("download")}><Download size={16} aria-hidden="true" /> PNG 전체 저장</button>
-            <button type="button" disabled={!!busy || !assets.ready} onClick={() => exportAll("share")}><Share size={16} aria-hidden="true" /> 공유</button>
+            <button type="button" disabled={!!busy || !shareReady} onClick={() => exportAll("share")} title="인스타그램·카카오톡 등으로 바로 보내요"><Share size={16} aria-hidden="true" /> {shareReady ? "공유" : "공유 준비 중…"}</button>
             <button type="button" className="uf-primary" disabled={!!busy || !dirty} onClick={save}><Save size={16} aria-hidden="true" /> {busy === "save" ? "저장 중…" : dirty ? "영문 저장" : "저장됨"}</button>
           </footer>
         </>

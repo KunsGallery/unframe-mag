@@ -6,18 +6,14 @@ import {
   SHARE_CARD_FORMATS,
   SHARE_CARD_STYLES,
   SHARE_CARD_QUOTE_MAX,
-  canvasToBlob,
   drawShareCard,
   ensureCardFonts,
   loadCardImage,
   prepareQuote,
   shareCardFileName,
 } from "../../lib/shareCard";
+import { canvasToFiles, downloadFile, shareFiles } from "../../lib/fileShare";
 import { t } from "../../i18n/index.js";
-
-const canShareFiles = (file) => {
-  try { return !!navigator.canShare?.({ files: [file] }); } catch { return false; }
-};
 
 // Share sheet: link sharing plus Instagram-sized image cards.
 // Mounted per request (keyed), so the initial quote comes straight from props.
@@ -30,7 +26,7 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   const [cover, setCover] = useState({ status: "loading", image: null });
   const [style, setStyle] = useState("photo");
   const [fontsReady, setFontsReady] = useState(false);
-  const [exported, setExported] = useState({ key: "", file: null });
+  const [exported, setExported] = useState({ key: "", files: null });
   const [busy, setBusy] = useState(false);
   const position = useCategoryPosition(article);
   const categoryNumber = position.rank;
@@ -50,7 +46,8 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
   const spec = SHARE_CARD_FORMATS[format];
   const cardKey = `${format}|${effectiveStyle}|${prepareQuote(quote)}|${cover.status}|${numberLoading}|${categoryNumber ?? ""}`;
   // Only the export that matches what is on screen can be shared.
-  const file = exported.key === cardKey ? exported.file : null;
+  // files.save is the PNG for saving, files.share the JPEG for the share sheet.
+  const files = exported.key === cardKey ? exported.files : null;
 
   // Draw, then export ahead of time: Safari only allows navigator.share() directly
   // inside the tap, so the file has to exist before the button is pressed.
@@ -70,37 +67,30 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
       image: cover.image,
     });
     const timer = setTimeout(() => {
-      canvasToBlob(element)
-        .then((blob) => { if (alive) setExported({ key: cardKey, file: new File([blob], shareCardFileName({ editionNo: article.editionNo, format }), { type: "image/png" }) }); })
-        .catch(() => { if (alive) setExported({ key: cardKey, file: null, error: true }); });
+      canvasToFiles(element, shareCardFileName({ editionNo: article.editionNo, format }))
+        .then((next) => { if (alive) setExported({ key: cardKey, files: next }); })
+        .catch(() => { if (alive) setExported({ key: cardKey, files: null, error: true }); });
     }, 200);
     return () => { alive = false; clearTimeout(timer); };
   }, [article, cardKey, categoryNumber, cover, effectiveStyle, numberLoading, fontsReady, format, quote, spec]);
 
   const close = () => { dialog.current?.close(); onClose(); };
 
-  const download = (current) => {
-    const url = URL.createObjectURL(current);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = current.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const save = (current) => {
+    downloadFile(current);
     onShared?.("card-download");
   };
 
+  // Only the image goes to the share sheet; when the phone cannot take it, the PNG is saved instead.
   const shareImage = async () => {
-    const current = file;
+    const current = files;
     if (!current || busy) return;
-    if (!canShareFiles(current)) { download(current); onToast?.(t("이미지를 저장했어요. 인스타그램에서 불러와 올려 주세요.")); return; }
     setBusy(true);
     try {
-      await navigator.share({ files: [current], title: article.title || "UNFRAME" });
-      onShared?.("card-share");
-    } catch (error) {
-      if (error?.name !== "AbortError") { download(current); onToast?.(t("바로 공유하지 못해 이미지를 저장했어요.")); }
+      const outcome = await shareFiles([current.share]);
+      if (outcome === "shared") onShared?.("card-share");
+      else if (outcome === "unsupported") { save(current.save); onToast?.(t("이미지를 저장했어요. 인스타그램에서 불러와 올려 주세요.")); }
+      else if (outcome === "failed") { save(current.save); onToast?.(t("바로 공유하지 못해 이미지를 저장했어요.")); }
     } finally {
       setBusy(false);
     }
@@ -153,10 +143,10 @@ export default function ShareCardDialog({ article, initialQuote = "", onClose, o
 
             {exported.key === cardKey && exported.error ? <p role="alert">{t("이미지를 만들지 못했어요. 글자 디자인으로 바꾸거나 공유 창을 다시 열어 주세요.")}</p> : null}
             <footer>
-              <button type="button" disabled={!file} onClick={() => file && download(file)}>
+              <button type="button" disabled={!files} onClick={() => files && save(files.save)}>
                 <Download size={16} aria-hidden="true" />{" "}{t("이미지 저장")}
               </button>
-              <button type="button" className="uf-primary" disabled={!file || busy} onClick={shareImage}>
+              <button type="button" className="uf-primary" disabled={!files || busy} onClick={shareImage}>
                 <Share size={16} aria-hidden="true" />{" "}{t("이미지 공유")}
               </button>
             </footer>
