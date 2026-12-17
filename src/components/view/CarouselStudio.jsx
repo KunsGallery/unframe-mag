@@ -1,10 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Download, Plus, RefreshCw, Save, Share, Sparkles, Trash2 } from "lucide-react";
 import CarouselSlideEditor from "./CarouselSlideEditor";
 import CarouselColorPicker from "./CarouselColorPicker";
 import { normalizeTheme } from "../../lib/carouselTheme";
 import { loadCarousel, requestCarouselAi, saveCarousel } from "../../lib/carouselApi";
-import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, moveBackground, resolveSlideImage } from "../../lib/carouselCanvas";
+import SlideCanvas from "./CarouselSlideCanvas";
+import { CLIPPED_LABELS, copyText, exportCarouselFiles, renderCarouselFiles } from "../../lib/carouselExport";
+import CarouselEnglishPanel from "./CarouselEnglishPanel";
 import {
   CAROUSEL_LIMITS,
   SLIDE_RANGE_LABELS,
@@ -22,7 +24,7 @@ import {
   replaceSlide,
 } from "../../lib/carouselModel";
 import { getCoverImageUrl, getOptimizedImageUrl } from "../../lib/imageUrl";
-import { canvasToBlob, ensureCardFonts, loadCardImage } from "../../lib/shareCard";
+import { ensureCardFonts, loadCardImage } from "../../lib/shareCard";
 
 const THUMB_SCALE = 0.2;
 const DEFAULT_OPTIONS = { slideRange: "auto", cta: "soft" };
@@ -51,70 +53,6 @@ function GenerateOptions({ options, recommended, onChange, disabled }) {
   );
 }
 
-function SlideCanvas({ slide, index, total, assets, article, color, titleSize, scale = 1, label, onPan }) {
-  const ref = useRef(null);
-  const drag = useRef(null);
-  const image = resolveSlideImage(slide, assets);
-  const draggable = !!image && !!onPan;
-  const beginDrag = (event) => {
-    if (!draggable || !event.isPrimary || event.button !== 0) return;
-    const { width, height } = event.currentTarget.getBoundingClientRect();
-    if (!width || !height) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = {
-      pointerId: event.pointerId, x: event.clientX, y: event.clientY, width, height,
-      background: slide.background, slideId: slide.id, image,
-    };
-  };
-  const pan = (event) => {
-    const start = drag.current;
-    if (!draggable || start?.pointerId !== event.pointerId || start.slideId !== slide.id || start.image !== image) return;
-    const dx = (event.clientX - start.x) * CAROUSEL_SIZE.width / start.width;
-    const dy = (event.clientY - start.y) * CAROUSEL_SIZE.height / start.height;
-    onPan(moveBackground(image, start.background, dx, dy));
-  };
-  const endDrag = (event) => {
-    if (drag.current?.pointerId === event.pointerId) drag.current = null;
-  };
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas || !assets.ready) return;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawCarouselSlide(ctx, {
-      slide, index, total,
-      image,
-      title: article.title || "",
-      category: article.category || "",
-      color,
-      titleSize,
-    });
-  }, [slide, index, total, assets.ready, article, image, color, titleSize, scale]);
-  return (
-    <canvas ref={ref} role="img" aria-label={label}
-      width={Math.round(CAROUSEL_SIZE.width * scale)} height={Math.round(CAROUSEL_SIZE.height * scale)}
-      className={draggable ? "is-pannable" : undefined}
-      onPointerDown={beginDrag} onPointerMove={pan}
-      onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
-    />
-  );
-}
-
-const copyText = async (text, onToast, done) => {
-  try { await navigator.clipboard.writeText(text); onToast?.(done); } catch { onToast?.("복사하지 못했어요. 직접 선택해 복사해 주세요."); }
-};
-
-const download = (file) => {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-};
-
 // Admin studio: AI plans the carousel once; everything after that is free local editing,
 // except "이 장만 다시 쓰기", which sends one slide back to the AI.
 export default function CarouselStudio({ article, user, onClose, onToast }) {
@@ -135,6 +73,11 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   const [rewritingId, setRewritingId] = useState(null);
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState("");
+  const [view, setView] = useState("ko");
+  const [englishDirty, setEnglishDirty] = useState(false);
+  const [clipped, setClipped] = useState({});
+  const reportClipped = useCallback((id, fields) => setClipped((current) =>
+    (current[id] || []).join() === fields.join() ? current : { ...current, [id]: fields }), []);
   const [assets, setAssets] = useState({ ready: false, cover: null, images: [] });
 
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
@@ -183,7 +126,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     current.map((slide) => slide.id === selected.id ? { ...slide, ...patch } : slide));
 
   const close = () => {
-    if (dirty && !window.confirm("저장하지 않은 수정이 있어요. 닫을까요?")) return;
+    if ((dirty || englishDirty) && !window.confirm("저장하지 않은 수정이 있어요. 닫을까요?")) return;
     dialog.current?.close();
     onClose();
   };
@@ -261,35 +204,13 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     }
   };
 
-  const renderFiles = async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = CAROUSEL_SIZE.width;
-    canvas.height = CAROUSEL_SIZE.height;
-    const ctx = canvas.getContext("2d");
-    const files = [];
-    for (const [index, slide] of slides.entries()) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", color: theme.color, titleSize: theme.titleSize });
-      const blob = await canvasToBlob(canvas);
-      files.push(new File([blob], carouselFileName(index), { type: "image/png" }));
-    }
-    return files;
-  };
-
   const exportAll = async (mode) => {
     setBusy("export");
     setError("");
     try {
-      const files = await renderFiles();
-      if (mode === "share" && navigator.canShare?.({ files })) {
-        try { await navigator.share({ files, title: article.title || "UNFRAME" }); return; } catch (failure) { if (failure?.name === "AbortError") return; }
-      }
-      for (const file of files) {
-        download(file);
-        await new Promise((resolve) => setTimeout(resolve, 300));
-      }
-      onToast?.(`${files.length}장을 저장했어요.`);
+      const files = await renderCarouselFiles({ slides, assets, article, theme });
+      const outcome = await exportCarouselFiles(files, mode, article.title || "UNFRAME");
+      if (outcome === "downloaded") onToast?.(`${files.length}장을 저장했어요.`);
     } catch {
       setError("이미지를 만들지 못했어요. 사진을 불러오지 못한 장이 있으면 이미지를 '없음'으로 바꿔 보세요.");
     } finally {
@@ -310,6 +231,13 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
           <button type="button" onClick={close}>닫기</button>
         </header>
 
+        {status === "ready" && carousel ? (
+          <div className="uf-share-card__segment uf-carousel-lang" role="group" aria-label="언어">
+            <button type="button" aria-pressed={view === "ko"} onClick={() => setView("ko")}>한글</button>
+            <button type="button" aria-pressed={view === "en"} onClick={() => setView("en")}>영문{englishDirty ? " •" : ""}</button>
+          </div>
+        ) : null}
+
         {notice?.mock ? <p className="uf-carousel-banner is-mock" role="status">예시 결과예요. AI 키가 설정되지 않아 AI를 부르지 않았어요.</p> : null}
         {notice && !notice.mock ? <p className="uf-carousel-banner" role="status">AI 사용 약 {notice.costKrw}원</p> : null}
         {error ? <p className="uf-carousel-banner is-error" role="alert">{error}</p> : null}
@@ -326,14 +254,29 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
           </div>
         ) : null}
 
-        {status === "ready" && selected ? (
+        {status === "ready" && carousel ? (
+          <CarouselEnglishPanel
+            hidden={view !== "en"}
+            article={article}
+            user={user}
+            korean={carousel}
+            koreanDirty={dirty}
+            assets={assets}
+            theme={theme}
+            onDirtyChange={setEnglishDirty}
+            onToast={onToast}
+          />
+        ) : null}
+
+        {status === "ready" && selected && view === "ko" ? (
           <>
             <div className="uf-carousel-studio__grid">
               <ol className="uf-carousel-strip" aria-label="장 목록">
                 {slides.map((slide, index) => (
                   <li key={slide.id} className={slide.id === selected.id ? "is-selected" : undefined}>
                     <button type="button" className="uf-carousel-thumb" aria-pressed={slide.id === selected.id} onClick={() => setSelectedId(slide.id)}>
-                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} color={theme.color} titleSize={theme.titleSize} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
+                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} color={theme.color} titleSize={theme.titleSize} scale={THUMB_SCALE} label={`${index + 1}번 장`} onClipped={(fields) => reportClipped(slide.id, fields)} />
+                      {clipped[slide.id]?.length ? <span className="uf-carousel-thumb__clip" title={`글자가 잘려요: ${clipped[slide.id].map((field) => CLIPPED_LABELS[field]).join(", ")}`}>잘림</span> : null}
                       {rewritingId === slide.id ? <span className="uf-carousel-thumb__busy">다시 쓰는 중</span> : null}
                       {findBaitPhrases(`${slide.heading} ${slide.body}`).length ? <span className="uf-carousel-thumb__warn" title="낚시형 표현이 있어요">!</span> : null}
                     </button>
