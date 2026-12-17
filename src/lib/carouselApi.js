@@ -1,6 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { normalizeBackground } from "./carouselModel";
 import { auth, db } from "../firebase/config";
+import { normalizeTheme } from "./carouselTheme";
 
 const carouselRef = (editionNo) => doc(db, "instagramCarousels", String(editionNo));
 
@@ -21,6 +22,7 @@ export function saveCarousel(editionNo, carousel, user) {
     generatedAt: carousel.generatedAt || null,
     model: carousel.model || null,
     options: carousel.options || null,
+    theme: normalizeTheme(carousel.theme),
     updatedAt: serverTimestamp(),
     updatedBy: user?.email || "",
   });

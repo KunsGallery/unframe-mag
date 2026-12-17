@@ -1,11 +1,11 @@
 // Instagram carousel slides (1080×1350), drawn with the same type and brand rules as the share card.
 import { normalizeBackground } from './carouselModel.js';
+import { themeColors } from './carouselTheme.js';
 import { clampLines, drawLines, fitText, wrapText } from './shareCard.js';
 
 export const CAROUSEL_SIZE = { width: 1080, height: 1350 };
 
 const FONT = '"Pretendard", system-ui, sans-serif';
-const BRAND = '#004aad';
 const INK = '#111111';
 const PAPER = '#f6f4ef';
 const MARGIN = 88;
@@ -86,7 +86,7 @@ function drawBackgroundImage(ctx, image, background) {
   ctx.restore();
 }
 
-function photoBackground(ctx, image, layout, settings) {
+function photoBackground(ctx, image, layout, settings, overlay) {
   const { width, height } = CAROUSEL_SIZE;
   const background = normalizeBackground(settings);
   flat(ctx, INK);
@@ -102,7 +102,7 @@ function photoBackground(ctx, image, layout, settings) {
     stops.forEach(([at, alpha]) => shade.addColorStop(at, `rgba(0,0,0,${alpha})`));
     flat(ctx, shade);
   } else {
-    flat(ctx, layout === 'quote' ? 'rgba(246,244,239,.78)' : 'rgba(0,51,125,.68)');
+    flat(ctx, layout === 'quote' ? 'rgba(246,244,239,.78)' : overlay);
   }
   if (background.effect === 'vignette') {
     const cx = width / 2, cy = height / 2;
@@ -155,16 +155,17 @@ function rule(ctx, y, color) {
   ctx.fillRect(MARGIN, y, 64, 4);
 }
 
-function drawCoverSlide(ctx, { slide, title }) {
+function drawCoverSlide(ctx, { slide, title, ink }) {
   const bottom = FOOTER_Y - 72;
   const titleLines = fixedLines(ctx, slide.body || title, { size: 36, weight: 600, maxLines: 2 });
   const titleTop = bottom - titleLines.length * 50;
   const fitted = fitText(ctx, slide.heading || title, { maxWidth: INNER, maxHeight: 520, maxSize: 96, minSize: 56, weight: 800, lineHeight: 1.22 });
   const headingTop = titleTop - 56 - fitted.lines.length * fitted.lineHeight;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = ink;
   setFont(ctx, fitted.size, 800);
   drawLines(ctx, fitted.lines, MARGIN, headingTop, fitted.lineHeight);
-  rule(ctx, titleTop - 30, '#fff');
+  rule(ctx, titleTop - 30, ink);
+  ctx.fillStyle = ink;
   setFont(ctx, 36, 600);
   ctx.globalAlpha = 0.92;
   drawLines(ctx, titleLines, MARGIN, titleTop, 50);
@@ -189,14 +190,15 @@ function drawPhotoSlide(ctx, { slide }) {
   ctx.globalAlpha = 1;
 }
 
-function drawTextSlide(ctx, { slide }) {
+function drawTextSlide(ctx, { slide, ink }) {
   let y = TOP + 190;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = ink;
   const headingLines = fixedLines(ctx, slide.heading, { size: 56, weight: 800, maxLines: 3 });
   if (headingLines.length) {
     setFont(ctx, 56, 800);
     y = drawLines(ctx, headingLines, MARGIN, y, 74) + 36;
-    rule(ctx, y, '#fff');
+    rule(ctx, y, ink);
+    ctx.fillStyle = ink;
     y += 60;
   }
   const fitted = fitText(ctx, slide.body, { maxWidth: INNER, maxHeight: FOOTER_Y - 80 - y, maxSize: 44, minSize: 30, weight: 500, lineHeight: 1.62 });
@@ -204,8 +206,8 @@ function drawTextSlide(ctx, { slide }) {
   drawLines(ctx, fitted.lines, MARGIN, y, fitted.lineHeight);
 }
 
-function drawQuoteSlide(ctx, { slide }) {
-  ctx.fillStyle = BRAND;
+function drawQuoteSlide(ctx, { slide, accent }) {
+  ctx.fillStyle = accent;
   setFont(ctx, 160, 900);
   ctx.fillText('“', MARGIN - 8, TOP + 110);
   const top = TOP + 330;
@@ -216,20 +218,20 @@ function drawQuoteSlide(ctx, { slide }) {
   setFont(ctx, fitted.size, 700);
   const end = drawLines(ctx, fitted.lines, MARGIN, top, fitted.lineHeight);
   if (sourceLines.length) {
-    ctx.fillStyle = BRAND;
+    ctx.fillStyle = accent;
     setFont(ctx, 28, 600);
     drawLines(ctx, sourceLines, MARGIN, end + 44, 40);
   }
 }
 
-function drawOutroSlide(ctx, { slide, title }) {
+function drawOutroSlide(ctx, { slide, title, ink }) {
   const center = CAROUSEL_SIZE.width / 2;
   const headingLines = fixedLines(ctx, slide.heading, { size: 64, weight: 800, maxLines: 3 });
   const bodyLines = fixedLines(ctx, slide.body, { size: 34, weight: 600, maxLines: 2 });
   const titleLines = fixedLines(ctx, title, { size: 28, weight: 500, maxLines: 2 });
   const blockHeight = headingLines.length * 84 + (bodyLines.length ? 48 + bodyLines.length * 50 : 0);
   let y = (CAROUSEL_SIZE.height - blockHeight) / 2 - 40;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = ink;
   ctx.textAlign = 'center';
   setFont(ctx, 64, 800);
   headingLines.forEach((line) => { ctx.fillText(line, center, y); y += 84; });
@@ -250,18 +252,24 @@ function drawOutroSlide(ctx, { slide, title }) {
 
 /**
  * Draws one slide. `image` is a decoded, CORS-clean image or null; a photo slide
- * without one is drawn as a text slide, a cover without one on the brand colour.
+ * without one is drawn as a text slide, a cover without one on the carousel colour.
+ * `color` is the carousel colour (#rrggbb): flat slides are painted with it, and
+ * text and closing slides over a photo are tinted with it. Text on it turns white
+ * or near-black to stay readable. Cover and photo slides over a photo keep white
+ * text on the dark gradient; quote slides stay on paper.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '' } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', color = null } = {}) {
   const layout = effectiveLayout(slide, image);
-  const data = { slide: slide || {}, image, title };
+  const { surface, ink, accent, overlay } = themeColors(color);
+  const onPhoto = image && (layout === 'cover' || layout === 'photo');
+  const data = { slide: slide || {}, image, title, ink: onPhoto ? '#fff' : ink, accent };
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
 
-  const chrome = layout === 'quote' ? INK : '#fff';
-  if (image) photoBackground(ctx, image, layout, slide?.background);
-  else flat(ctx, layout === 'quote' ? PAPER : BRAND);
+  const chrome = layout === 'quote' ? INK : data.ink;
+  if (image) photoBackground(ctx, image, layout, slide?.background, overlay);
+  else flat(ctx, layout === 'quote' ? PAPER : surface);
 
   brandRow(ctx, { category, color: chrome });
   if (layout === 'cover') drawCoverSlide(ctx, data);

@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { themeColors } from '../src/lib/carouselTheme.js';
 import { CAROUSEL_SIZE, backgroundFrame, carouselFileName, drawCarouselSlide, effectiveLayout, moveBackground, resolveSlideImage } from '../src/lib/carouselCanvas.js';
 
 function recorder() {
   const texts = [];
   const images = [];
+  const inks = [];
   const ctx = {
-    texts, images, moves: [], fills: [], filter: 'none', radial: 0,
+    texts, images, inks, rects: [], moves: [], fills: [], filter: 'none', radial: 0,
     getTransform() { return { a: 1 }; },
     font: '', fillStyle: '', strokeStyle: '', textAlign: '', textBaseline: '', globalAlpha: 1, lineWidth: 1,
-    save() {}, restore() {}, fillRect() { this.fills.push(this.fillStyle); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    save() {}, restore() {}, fillRect(x, y, w, h) { this.fills.push(this.fillStyle); this.rects.push({ style: this.fillStyle, w, h }); }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
     measureText(value) { const size = Number(/(\d+)px/.exec(this.font)?.[1] || 10); return { width: [...value].length * size * 0.9 }; },
-    fillText(text) { texts.push(text); },
+    fillText(text) { texts.push(text); inks.push({ text, style: this.fillStyle }); },
     drawImage(image, ...args) { images.push(image); this.moves.push({ args, filter: this.filter }); },
     createRadialGradient() { this.radial++; return { addColorStop() {} }; },
     createLinearGradient() { return { addColorStop() {} }; },
@@ -122,4 +124,53 @@ test('drag is one-to-one in both axes and clamps even a 4:5 photo without exposi
       }
     }
   }
+});
+
+const fullFills = (ctx) => ctx.rects.filter((f) => f.w === 1080 && f.h === 1350).map((f) => f.style);
+const inkOf = (ctx, text) => ctx.inks.find((entry) => entry.text === text)?.style;
+
+test('without a colour the slides keep the UNFRAME blue with white text', () => {
+  const ctx = recorder();
+  drawCarouselSlide(ctx, { slide: { layout: 'text', heading: '제목', body: '본문', imageIndex: null }, index: 0, total: 2 });
+  assert.deepEqual(fullFills(ctx), ['#004aad']);
+  assert.equal(inkOf(ctx, '제목'), '#ffffff');
+});
+
+test('a pastel carousel colour paints flat slides with dark text', () => {
+  for (const layout of ['text', 'outro', 'cover']) {
+    const ctx = recorder();
+    drawCarouselSlide(ctx, { slide: { layout, heading: '제목', body: '본문', imageIndex: null }, index: 0, total: 2, color: '#f4cfd8' });
+    assert.deepEqual(fullFills(ctx), ['#f4cfd8'], layout);
+    assert.equal(inkOf(ctx, '제목'), '#111111', layout);
+    assert.equal(inkOf(ctx, '1/2'), '#111111', layout);
+  }
+});
+
+test('quote slides stay on paper and use a readable shade of the colour', () => {
+  const ctx = recorder();
+  drawCarouselSlide(ctx, { slide: { layout: 'quote', heading: '출처', body: '인용문', imageIndex: null }, index: 0, total: 1, color: '#f4cfd8' });
+  assert.deepEqual(fullFills(ctx), ['#f6f4ef']);
+  const accent = inkOf(ctx, '\u201c');
+  assert.equal(accent, themeColors('#f4cfd8').accent);
+  assert.equal(inkOf(ctx, '— 출처'), accent);
+  assert.equal(inkOf(ctx, '인용문'), '#111111');
+});
+
+test('photo slides keep white text over the shaded photo, whatever the colour', () => {
+  const ctx = recorder();
+  drawCarouselSlide(ctx, { slide: { layout: 'photo', heading: '제목', body: '본문', imageIndex: 0 }, index: 0, total: 1, image: { width: 10, height: 10 }, color: '#f4cfd8' });
+  assert.equal(inkOf(ctx, '제목'), '#fff');
+  assert.ok(!fullFills(ctx).includes('#f4cfd8'));
+});
+
+test('text slides over a background photo are tinted with the colour and keep readable text', () => {
+  const photo = { width: 1600, height: 2000 };
+  const pastel = recorder();
+  drawCarouselSlide(pastel, { slide: { layout: 'text', heading: '제목', body: '본문', imageIndex: 0 }, index: 0, total: 1, image: photo, color: '#f4cfd8' });
+  assert.ok(pastel.fills.includes(themeColors('#f4cfd8').overlay));
+  assert.equal(inkOf(pastel, '제목'), '#111111');
+  const blue = recorder();
+  drawCarouselSlide(blue, { slide: { layout: 'text', heading: '제목', body: '본문', imageIndex: 0 }, index: 0, total: 1, image: photo });
+  assert.ok(blue.fills.includes('rgba(0,51,125,.68)'));
+  assert.equal(inkOf(blue, '제목'), '#ffffff');
 });

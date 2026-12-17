@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Download, Plus, Save, Share, Sparkles, Trash2 } from "lucide-react";
 import CarouselSlideEditor from "./CarouselSlideEditor";
+import CarouselColorPicker from "./CarouselColorPicker";
+import { normalizeTheme } from "../../lib/carouselTheme";
 import { loadCarousel, requestCarouselAi, saveCarousel } from "../../lib/carouselApi";
 import { CAROUSEL_SIZE, carouselFileName, drawCarouselSlide, moveBackground, resolveSlideImage } from "../../lib/carouselCanvas";
 import {
@@ -49,7 +51,7 @@ function GenerateOptions({ options, recommended, onChange, disabled }) {
   );
 }
 
-function SlideCanvas({ slide, index, total, assets, article, scale = 1, label, onPan }) {
+function SlideCanvas({ slide, index, total, assets, article, color, scale = 1, label, onPan }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const image = resolveSlideImage(slide, assets);
@@ -84,8 +86,9 @@ function SlideCanvas({ slide, index, total, assets, article, scale = 1, label, o
       image,
       title: article.title || "",
       category: article.category || "",
+      color,
     });
-  }, [slide, index, total, assets.ready, article, image, scale]);
+  }, [slide, index, total, assets.ready, article, image, color, scale]);
   return (
     <canvas ref={ref} role="img" aria-label={label}
       width={Math.round(CAROUSEL_SIZE.width * scale)} height={Math.round(CAROUSEL_SIZE.height * scale)}
@@ -140,7 +143,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     loadCarousel(editionNo).then((saved) => {
       if (!alive) return;
       if (!saved) { setStatus("empty"); return; }
-      const next = { ...normalizeCarousel(saved, { imageCount: bodyImages.length }), generatedAt: saved.generatedAt || null, model: saved.model || null, options: saved.options || null };
+      const next = { ...normalizeCarousel(saved, { imageCount: bodyImages.length }), generatedAt: saved.generatedAt || null, model: saved.model || null, options: saved.options || null, theme: normalizeTheme(saved.theme) };
       setCarousel(next);
       if (saved.options) setOptions({ ...DEFAULT_OPTIONS, ...saved.options, slideRange: "auto" });
       setHashtagText(formatHashtags(next.hashtags));
@@ -161,6 +164,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
   }, [article, bodyImages]);
 
   const slides = carousel?.slides || [];
+  const theme = normalizeTheme(carousel?.theme);
   const selectedIndex = Math.max(0, slides.findIndex((slide) => slide.id === selectedId));
   const selected = slides[selectedIndex];
   const hashtags = normalizeHashtags(hashtagText);
@@ -189,7 +193,8 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     setError("");
     try {
       const data = await requestCarouselAi({ action: "generate", editionNo, ...options });
-      const next = { ...normalizeCarousel(data.result, { imageCount: bodyImages.length }), generatedAt: new Date().toISOString(), model: data.model, options: data.options || options };
+      // A new plan keeps the colours already chosen.
+      const next = { ...normalizeCarousel(data.result, { imageCount: bodyImages.length }), generatedAt: new Date().toISOString(), model: data.model, options: data.options || options, theme: normalizeTheme(carousel?.theme) };
       setCarousel(next);
       setHashtagText(formatHashtags(next.hashtags));
       setSelectedId(next.slides[0]?.id || null);
@@ -248,7 +253,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     for (const [index, slide] of slides.entries()) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "" });
+      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", color: theme.color });
       const blob = await canvasToBlob(canvas);
       files.push(new File([blob], carouselFileName(index), { type: "image/png" }));
     }
@@ -311,7 +316,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 {slides.map((slide, index) => (
                   <li key={slide.id} className={slide.id === selected.id ? "is-selected" : undefined}>
                     <button type="button" className="uf-carousel-thumb" aria-pressed={slide.id === selected.id} onClick={() => setSelectedId(slide.id)}>
-                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
+                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} color={theme.color} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
                       {rewritingId === slide.id ? <span className="uf-carousel-thumb__busy">다시 쓰는 중</span> : null}
                       {findBaitPhrases(`${slide.heading} ${slide.body}`).length ? <span className="uf-carousel-thumb__warn" title="낚시형 표현이 있어요">!</span> : null}
                     </button>
@@ -330,7 +335,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
               </ol>
 
               <div className="uf-carousel-stage">
-                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article}
+                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article} color={theme.color}
                   label={`${selectedIndex + 1}번 장 미리보기`}
                   onPan={busy || rewritingId === selected.id ? undefined : (background) => changeSelected({ background })}
                 />
@@ -349,6 +354,8 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 onRewrite={rewrite}
               />
             </div>
+
+            <CarouselColorPicker theme={theme} onChange={(next) => update((current) => ({ ...current, theme: normalizeTheme(next) }))} />
 
             <section className="uf-carousel-post" aria-label="게시글">
               <label className="uf-carousel-field">게시글 본문
