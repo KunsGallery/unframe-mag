@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Download, Plus, Save, Share, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Download, Plus, RefreshCw, Save, Share, Sparkles, Trash2 } from "lucide-react";
 import CarouselSlideEditor from "./CarouselSlideEditor";
 import CarouselColorPicker from "./CarouselColorPicker";
 import { normalizeTheme } from "../../lib/carouselTheme";
@@ -231,6 +231,22 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     }
   };
 
+  // Rewrites only the post text in the house style; slides and hashtags stay as they are.
+  const rewriteCaption = async () => {
+    if (busy) return;
+    setBusy("caption");
+    setError("");
+    try {
+      const data = await requestCarouselAi({ action: "rewriteCaption", editionNo, slides, cta: options.cta });
+      update((current) => ({ ...current, caption: data.result.caption }));
+      setNotice({ mock: data.mock, costKrw: data.costKrw });
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const save = async () => {
     if (!carousel) return;
     setBusy("save");
@@ -374,7 +390,11 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 <button type="button" onClick={() => copyText(carousel.caption, onToast, "본문을 복사했어요.")}><Copy size={14} aria-hidden="true" /> 본문 복사</button>
                 <button type="button" onClick={() => copyText(formatHashtags(hashtags), onToast, "해시태그를 복사했어요.")}><Copy size={14} aria-hidden="true" /> 해시태그 복사</button>
                 <button type="button" onClick={() => copyText(captionWithTags, onToast, "본문과 해시태그를 복사했어요.")}><Copy size={14} aria-hidden="true" /> 본문+해시태그 복사</button>
+                <button type="button" disabled={!!busy || !!rewritingId} onClick={rewriteCaption}>
+                  <RefreshCw size={14} aria-hidden="true" className={busy === "caption" ? "is-spinning" : undefined} /> {busy === "caption" ? "본문 쓰는 중…" : "본문만 다시 만들기"}
+                </button>
               </div>
+              <small className="uf-carousel-hint">본문만 UNFRAME 게시글 문체로 새로 써요. 카드와 해시태그는 그대로예요. 저장해야 남아요.</small>
             </section>
 
             <section className="uf-carousel-regen" aria-label="다시 만들기 설정">

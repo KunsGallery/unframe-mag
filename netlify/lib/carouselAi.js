@@ -6,6 +6,7 @@ import {
   MAGAZINE_CTA_LINE,
   SLIDE_RANGES,
   applyMagazineCta,
+  withMagazineCaption,
   articlePlainText,
   extractArticleImages,
   normalizeCarousel,
@@ -47,12 +48,38 @@ export const GENERATE_SCHEMA = {
   additionalProperties: false,
 };
 
+export const CAPTION_SCHEMA = {
+  type: 'object',
+  properties: { caption: { type: 'string' } },
+  required: ['caption'],
+  additionalProperties: false,
+};
+
+// The house style for the Instagram post, as staff wrote it. Only the voice and
+// the order of parts are copied; every fact comes from the article.
+export const CAPTION_STYLE_REFERENCE = `[INTERVIEW] 김기주 작가
+
+2026 UNFRAME GROUP EXHIBITION
+《All I Want For Christmas Is Art》에 참여한 김기주 작가와 인터뷰를 나누었다.
+
+김기주 작가는 꽃이 만개한 정원과 고풍스러운 건물,
+섬세한 장식으로 채운 실내를 그린다.
+
+UNFRAME은 그가 무엇을 보고 자랐고 자기 그림이
+어디에 놓이기를 바라는지 다섯 가지 질문을 건넸다.
+
+새해에 기대하는 일과 원화부터 굿즈까지 이어지는
+작업 이야기는 인터뷰 전문에 담겨 있다.
+
+《All I Want For Christmas Is Art》는 26년
+12월 9일부터 20일까지 Kün’s Gallery과 함께 UNFRAME에서 열린다.`;
+
 // Fixed text first so repeated calls share a cacheable prefix.
 export const CAROUSEL_SYSTEM_PROMPT = `당신은 미술 매거진 UNFRAME(@unframe.kr)의 인스타그램 편집자입니다. 발행된 기사를 인스타그램 캐러셀(1080×1350 이미지 여러 장)과 게시글로 옮깁니다.
 
 목표
 - 캐러셀만 넘겨 봐도 기사의 핵심을 피드 안에서 모두 얻을 수 있어야 합니다. 정보를 숨겨 두고 링크로 유도하지 않습니다.
-- 매거진 안내는 마지막 장(outro)과 게시글 마지막 줄 두 곳에만 "${MAGAZINE_CTA_LINE}" 한 줄로 넣습니다. 다른 장과 본문 중간에는 링크·전문·매거진 안내를 쓰지 않습니다.
+- 매거진 안내 "${MAGAZINE_CTA_LINE}"는 마지막 장(outro) body와 게시글 맨 끝 두 곳에만 있습니다. 게시글 끝 줄은 시스템이 붙이므로 caption에는 쓰지 않습니다. 다른 장과 게시글 중간에는 링크·프로필·매거진 안내를 쓰지 않습니다.
 
 어조
 - 한국어, 차분하고 밀도 있는 매거진 문장. 평서문 위주, 과장 없이 구체적으로. 이모지는 쓰지 않습니다.
@@ -84,18 +111,38 @@ layout별 규칙
 
 매거진 유도(cta)
 - "soft": 위 두 곳에 안내 한 줄만 둡니다. outro heading은 내용을 닫는 문장입니다.
-- "strong": 위 두 곳은 같고, 추가로 outro heading과 게시글 마지막 줄 바로 앞 한 문장에서 전문에만 있는 것을 구체적으로 알려 줍니다(예: "작가 인터뷰 전문과 작품 열두 점은 매거진에"). 낚시형 표현은 여전히 금지입니다.
+- "strong": 위 두 곳은 같고, 추가로 outro heading과 게시글의 '전문에 담긴 것' 문장에서 전문에만 있는 것을 더 구체적으로 알려 줍니다(예: 작품 수, 다루는 질문). 낚시형 표현은 여전히 금지입니다.
 
-게시글(caption)
-- 첫 줄은 40자 이내로, 인스타그램의 "더 보기" 앞에서 끝나는 담백한 한 문장.
-- 2~4개의 짧은 문단, 마지막 줄은 "${MAGAZINE_CTA_LINE}". 해시태그는 넣지 않습니다.
+게시글(caption) — UNFRAME 공식 게시글 문체
+아래 레퍼런스의 문체·어법·화법·구성을 그대로 따릅니다. 레퍼런스의 사실(작가, 전시명, 날짜, 장소, 질문 수)은 절대 가져오지 않습니다. 레퍼런스의 사실을 쓰지 말고, 모든 내용은 이 기사에서만 가져옵니다.
+
+<reference>
+${CAPTION_STYLE_REFERENCE}
+</reference>
+
+구성 (순서대로, 문단 사이에 빈 줄 하나)
+1. 첫 줄: "[카테고리] 대상". 카테고리는 기사 category를 영어 대문자로(INTERVIEW, REVIEW, EXHIBITION 등), 대상은 작가 기사면 "OOO 작가", 아니면 전시명이나 기사 제목을 짧게.
+2. 맥락: 이 글이 어떤 계기의 무엇인지 한 문장(예: 《전시명》에 참여한 작가와 인터뷰를 나누었다 / 전시를 둘러보았다). 기사에 전시나 행사 표기가 있으면 그 줄을 바로 위에 둡니다.
+3. 소개: 작가나 전시가 무엇을 하는지, 무엇을 그리는지 구체적인 명사로 한두 문장.
+4. 시선: "UNFRAME은"을 주어로, 이 글이 무엇을 묻거나 살폈는지 한 문장.
+5. 전문: 매거진 전문에 담긴 것을 구체적으로 알려 주는 한 문장(예: "…는 인터뷰 전문에 담겨 있다"). 링크·프로필이라는 말은 쓰지 않습니다.
+6. 정보: 기사에 전시 기간·장소가 있으면 마지막 문단에 한 문장(예: "《전시명》은 …부터 …까지 …에서 열린다"). 기사에 없으면 이 문단은 쓰지 않습니다. 날짜와 장소를 지어내지 않습니다.
+
+어법과 화법
+- 한다체 평서문("나누었다", "그린다", "건넸다", "담겨 있다", "열린다"). 존댓말, 질문, 느낌표, 이모지, 해시태그를 쓰지 않습니다.
+- 3인칭으로 쓰고 매거진은 "UNFRAME"이라고 부릅니다. 전시명은 《》로 감쌉니다.
+- 한 문단은 한두 문장. 레퍼런스처럼 한 줄이 25자 안팎이 되도록 어절 사이에서 줄을 바꿉니다.
+- 캐러셀 장의 문장을 그대로 옮기지 않고 기사 요약을 늘어놓지 않습니다.
 
 해시태그(hashtags)
 - 10~20개, '#' 없이, 띄어쓰기 없이. 기사 태그, 카테고리, 작가·전시·공간 이름, 관련 미술 키워드 위주. 중복 없이.
 
 한 장 다시 쓰기(task "rewriteSlide")
 - slideNumber 번째 장 하나만 새로 씁니다. 다른 장들은 사람이 고친 최신 내용이니 그 흐름에 맞추고, 다른 장과 겹치지 않는 새 정보나 새 문장을 씁니다.
-- 기존 장의 layout을 유지하는 것을 기본으로 하되, 더 나은 경우에만 바꿉니다. note가 있으면 따릅니다. cta 규칙도 그대로 지킵니다.`;
+- 기존 장의 layout을 유지하는 것을 기본으로 하되, 더 나은 경우에만 바꿉니다. note가 있으면 따릅니다. cta 규칙도 그대로 지킵니다.
+
+게시글만 다시 쓰기(task "rewriteCaption")
+- caption 하나만 위 게시글 규칙대로 새로 씁니다. slides는 사람이 고친 현재 카드 문구이니 겹치지 않게 보충합니다.`;
 
 export function buildArticleBrief(article = {}) {
   const fullText = articlePlainText(article.contentHTML, Infinity);
@@ -107,6 +154,8 @@ export function buildArticleBrief(article = {}) {
     category: String(article.category || ''),
     tags: Array.isArray(article.tags) ? article.tags.map(String) : [],
     author: String(article.author || ''),
+    exhibitionTitle: String(article.exhibitionTitle || ''),
+    exhibitionArtist: String(article.exhibitionArtist || ''),
     hasCover: !!(article.coverMedium || article.coverThumb || article.cover),
     length: fullText.length,
     text: fullText.slice(0, FULL_TEXT_MAX),
@@ -158,8 +207,16 @@ const firstSentences = (text, max) => {
   return `${cut.slice(0, stop > max * 0.5 ? stop + 1 : max).trim()}…`;
 };
 
+export function buildCaptionRequest(brief, { slides = [], cta = 'soft' } = {}, { model = DEFAULT_MODEL } = {}) {
+  const current = (Array.isArray(slides) ? slides : []).map(({ layout, heading, body }) => ({ layout, heading, body }));
+  return baseRequest(model, CAPTION_SCHEMA, { task: 'rewriteCaption', cta: ctaLevel(cta), slides: current, article: brief });
+}
+
+const captionHeader = (brief) => `[${(brief.category || 'UNFRAME').toUpperCase()}] ${brief.title}`;
+
 // Keyless stand-in built from the article itself, so the studio is usable locally.
 function mockResult(brief, kind, target, slideRange) {
+  if (kind === 'caption') return { caption: `${captionHeader(brief)}\n\n${brief.excerpt || firstSentences(brief.text, 150)}` };
   if (kind === 'rewrite') {
     const base = target || { layout: 'text', heading: '', body: '', imageIndex: null };
     return { slide: normalizeSlide({ ...base, body: base.layout === 'outro' ? MAGAZINE_CTA_LINE : `[예시] ${firstSentences(brief.excerpt || brief.text, 120)}` }) };
@@ -178,7 +235,7 @@ function mockResult(brief, kind, target, slideRange) {
       ...middle,
       { layout: 'outro', heading: brief.title, body: MAGAZINE_CTA_LINE, imageIndex: null },
     ],
-    caption: `${brief.title}\n\n${brief.excerpt || firstSentences(brief.text, 150)}`,
+    caption: `${captionHeader(brief)}\n\n${brief.excerpt || firstSentences(brief.text, 150)}`,
     hashtags: ['unframe', '언프레임', ...brief.tags, brief.category].filter(Boolean),
   };
 }
@@ -186,6 +243,7 @@ function mockResult(brief, kind, target, slideRange) {
 export async function runCarouselAi(client, params, { kind, brief, imageCount, target, slideRange = 'auto' } = {}) {
   const maxSlides = SLIDE_RANGES[resolveSlideRange(slideRange, brief.length)].max;
   const shape = (raw) => {
+    if (kind === 'caption') return { caption: withMagazineCaption(raw.caption) };
     if (kind !== 'rewrite') return applyMagazineCta(normalizeCarousel(raw, { imageCount, maxSlides }));
     const slide = normalizeSlide(raw.slide || raw, { imageCount });
     return { slide: slide.layout === 'outro' ? { ...slide, body: MAGAZINE_CTA_LINE } : slide };

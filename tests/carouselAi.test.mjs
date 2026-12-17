@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MAGAZINE_CTA_LINE } from '../src/lib/carouselModel.js';
 import {
+  CAPTION_SCHEMA,
+  CAPTION_STYLE_REFERENCE,
   CAROUSEL_SYSTEM_PROMPT,
   DEFAULT_MODEL,
   GENERATE_SCHEMA,
   SLIDE_SCHEMA,
   buildArticleBrief,
+  buildCaptionRequest,
   buildGenerateRequest,
   buildRewriteRequest,
   estimateCostKrw,
@@ -139,4 +142,43 @@ test('estimateCostKrw uses known prices and opus for unknown models', () => {
   const usage = { input_tokens: 1e6, output_tokens: 0 };
   assert.equal(estimateCostKrw('claude-sonnet-5-5', usage), 2900);
   assert.equal(estimateCostKrw('mystery', usage), 5800);
+});
+
+test('the caption follows the UNFRAME reference post, kept in the prompt as a style example', () => {
+  assert.ok(CAROUSEL_SYSTEM_PROMPT.includes(CAPTION_STYLE_REFERENCE));
+  assert.match(CAPTION_STYLE_REFERENCE, /^\[INTERVIEW\] 김기주 작가/);
+  assert.match(CAROUSEL_SYSTEM_PROMPT, /\[카테고리\]/);
+  assert.match(CAROUSEL_SYSTEM_PROMPT, /한다체/);
+  assert.match(CAROUSEL_SYSTEM_PROMPT, /레퍼런스의 사실/);
+});
+
+test('the brief carries the exhibition title and artist for the caption', () => {
+  const brief = buildArticleBrief({ ...article, exhibitionTitle: 'All I Want For Christmas Is Art', exhibitionArtist: '김기주' });
+  assert.equal(brief.exhibitionTitle, 'All I Want For Christmas Is Art');
+  assert.equal(brief.exhibitionArtist, '김기주');
+  assert.equal(buildArticleBrief(article).exhibitionTitle, '');
+});
+
+test('caption request rewrites only the caption, with the current slides as context', () => {
+  const brief = buildArticleBrief(article);
+  const p = buildCaptionRequest(brief, { slides: [{ id: 'a', layout: 'cover', heading: '표지 문구', body: '', imageIndex: -1, background: {} }], cta: 'strong' }, { model: 'm' });
+  const body = JSON.parse(p.messages[0].content);
+  assert.equal(body.task, 'rewriteCaption');
+  assert.equal(body.cta, 'strong');
+  assert.deepEqual(body.slides, [{ layout: 'cover', heading: '표지 문구', body: '' }]);
+  assert.equal(p.output_config.format.schema, CAPTION_SCHEMA);
+  assert.deepEqual(CAPTION_SCHEMA.required, ['caption']);
+  assert.equal(CAPTION_SCHEMA.additionalProperties, false);
+  assert.equal(p.system, CAROUSEL_SYSTEM_PROMPT);
+});
+
+test('a rewritten caption still ends with the single magazine line', async () => {
+  const client = fakeClient({ stop_reason: 'end_turn', model: 'claude-sonnet-5-5', usage: { input_tokens: 1000, output_tokens: 300 }, content: [{ type: 'text', text: JSON.stringify({ caption: '[EXHIBITION] 빛의 정원\n\n전시를 둘러보았다.\n전문은 프로필 링크에서 볼 수 있다.' }) }] });
+  const out = await runCarouselAi(client, buildCaptionRequest(buildArticleBrief(article), { slides: [] }), { kind: 'caption', brief: buildArticleBrief(article) });
+  assert.equal(out.result.caption, `[EXHIBITION] 빛의 정원\n\n전시를 둘러보았다.\n\n${MAGAZINE_CTA_LINE}`);
+  assert.deepEqual(Object.keys(out.result), ['caption']);
+  const mock = await runCarouselAi(null, buildCaptionRequest(buildArticleBrief(article), { slides: [] }), { kind: 'caption', brief: buildArticleBrief(article) });
+  assert.ok(mock.mock);
+  assert.match(mock.result.caption, /^\[EXHIBITION\] 빛의 정원/);
+  assert.ok(mock.result.caption.endsWith(MAGAZINE_CTA_LINE));
 });

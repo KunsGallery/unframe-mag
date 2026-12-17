@@ -185,9 +185,13 @@ export function applyMagazineCta(carousel) {
   const last = slides.at(-1);
   if (last?.layout === 'outro') slides[slides.length - 1] = { ...last, body: MAGAZINE_CTA_LINE };
   else if (slides.length < CAROUSEL_LIMITS.maxSlides) slides = [...slides, normalizeSlide({ layout: 'outro', body: MAGAZINE_CTA_LINE })];
-  const lines = String(carousel.caption || '').split('\n').filter((line) => !mentionsProfileLink(line));
+  return { ...carousel, slides, caption: withMagazineCaption(carousel.caption) };
+}
+
+// Drops any line pointing at the profile link and ends the post with the magazine line.
+export function withMagazineCaption(text) {
+  const lines = String(text || '').split('\n').filter((line) => !mentionsProfileLink(line));
   while (lines.length && !lines.at(-1).trim()) lines.pop();
   const body = lines.join('\n').slice(0, CAROUSEL_LIMITS.caption - MAGAZINE_CTA_LINE.length - 2).trimEnd();
-  const caption = body ? `${body}\n\n${MAGAZINE_CTA_LINE}` : MAGAZINE_CTA_LINE;
-  return { ...carousel, slides, caption };
+  return body ? `${body}\n\n${MAGAZINE_CTA_LINE}` : MAGAZINE_CTA_LINE;
 }

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { checkAdmin, claimDailyUsage, loadPublishedArticle } from "../lib/carouselAccess.js";
-import { DEFAULT_MODEL, buildArticleBrief, buildGenerateRequest, buildRewriteRequest, runCarouselAi } from "../lib/carouselAi.js";
+import { DEFAULT_MODEL, buildArticleBrief, buildCaptionRequest, buildGenerateRequest, buildRewriteRequest, runCarouselAi } from "../lib/carouselAi.js";
 import { CAROUSEL_LIMITS, CTA_LEVELS, SLIDE_RANGES, extractArticleImages, normalizeSlide, resolveSlideRange } from "../../src/lib/carouselModel.js";
 
 const MAX_BODY = 64 * 1024;
@@ -18,6 +18,11 @@ function parseBody(text) {
   if (slideRange !== "auto" && !SLIDE_RANGES[slideRange]) return null;
   if (!CTA_LEVELS.includes(cta)) return null;
   if (body.action === "generate") return { action: "generate", editionNo: String(body.editionNo), slideRange, cta };
+  if (body.action === "rewriteCaption") {
+    const slides = body.slides ?? [];
+    if (!Array.isArray(slides) || slides.length > CAROUSEL_LIMITS.maxSlides) return null;
+    return { action: "rewriteCaption", editionNo: String(body.editionNo), slides, cta };
+  }
   if (body.action !== "rewriteSlide") return null;
   const { slides, index } = body;
   if (!Array.isArray(slides) || slides.length < 1 || slides.length > CAROUSEL_LIMITS.maxSlides) return null;
@@ -33,7 +38,7 @@ const defaultDeps = {
   createClient: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: AI_TIMEOUT_MS, maxRetries: 0 }) : null),
 };
 
-// Admin-only: plans an Instagram carousel for a published article, or rewrites one slide of it.
+// Admin-only: plans an Instagram carousel for a published article, or rewrites one slide or the post text.
 export function createHandler(deps = defaultDeps) {
   return async function handler(request) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
@@ -66,6 +71,12 @@ export function createHandler(deps = defaultDeps) {
         const slideRange = resolveSlideRange(input.slideRange, brief.length);
         const out = await runCarouselAi(client, buildGenerateRequest(brief, { model, slideRange, cta: input.cta }), { kind: "generate", brief, imageCount, slideRange });
         return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count, options: { slideRange, cta: input.cta } });
+      }
+
+      if (input.action === "rewriteCaption") {
+        const current = input.slides.map((slide) => normalizeSlide(slide, { imageCount }));
+        const out = await runCarouselAi(client, buildCaptionRequest(brief, { slides: current, cta: input.cta }, { model }), { kind: "caption", brief, imageCount });
+        return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
       }
 
       const slides = input.slides.map((slide) => normalizeSlide(slide, { imageCount }));

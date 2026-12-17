@@ -141,3 +141,14 @@ test('handler validates and passes slide range and CTA options', async () => {
   const auto = await (await handler(request({ action: 'generate', editionNo: '012' }))).json();
   assert.deepEqual(auto.options, { slideRange: 'short', cta: 'soft' });
 });
+
+test('handler rewrites only the caption and validates the slides it is given', async () => {
+  const handler = createHandler(deps().deps);
+  const ok = await handler(request({ action: 'rewriteCaption', editionNo: '012', slides: [{ layout: 'cover', heading: 'h', body: 'b', imageIndex: null }], cta: 'soft' }));
+  assert.equal(ok.status, 200);
+  const data = await ok.json();
+  assert.deepEqual(Object.keys(data.result), ['caption']);
+  assert.ok(data.mock);
+  assert.equal((await handler(request({ action: 'rewriteCaption', editionNo: '012', slides: 'x' }))).status, 400);
+  assert.equal((await handler(request({ action: 'rewriteCaption', editionNo: '012' }))).status, 200);
+});
