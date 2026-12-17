@@ -1,6 +1,6 @@
 // Instagram carousel slides (1080×1350), drawn with the same type and brand rules as the share card.
 import { normalizeBackground } from './carouselModel.js';
-import { themeColors } from './carouselTheme.js';
+import { TITLE_SIZES, themeColors } from './carouselTheme.js';
 import { clampLines, drawLines, fitText, wrapText } from './shareCard.js';
 
 export const CAROUSEL_SIZE = { width: 1080, height: 1350 };
@@ -155,11 +155,12 @@ function rule(ctx, y, color) {
   ctx.fillRect(MARGIN, y, 64, 4);
 }
 
-function drawCoverSlide(ctx, { slide, title, ink }) {
+function drawCoverSlide(ctx, { slide, title, ink, titleSize }) {
+  const size = TITLE_SIZES[titleSize] || TITLE_SIZES.normal;
   const bottom = FOOTER_Y - 72;
   const titleLines = fixedLines(ctx, slide.body || title, { size: 36, weight: 600, maxLines: 2 });
   const titleTop = bottom - titleLines.length * 50;
-  const fitted = fitText(ctx, slide.heading || title, { maxWidth: INNER, maxHeight: 520, maxSize: 96, minSize: 56, weight: 800, lineHeight: 1.22 });
+  const fitted = fitText(ctx, slide.heading || title, { maxWidth: INNER, maxHeight: titleSize === 'large' ? 620 : 520, maxSize: size.max, minSize: size.min, weight: 800, lineHeight: 1.22 });
   const headingTop = titleTop - 56 - fitted.lines.length * fitted.lineHeight;
   ctx.fillStyle = ink;
   setFont(ctx, fitted.size, 800);
@@ -258,11 +259,11 @@ function drawOutroSlide(ctx, { slide, title, ink }) {
  * or near-black to stay readable. Cover and photo slides over a photo keep white
  * text on the dark gradient; quote slides stay on paper.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', color = null } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', color = null, titleSize = 'normal' } = {}) {
   const layout = effectiveLayout(slide, image);
   const { surface, ink, accent, overlay } = themeColors(color);
   const onPhoto = image && (layout === 'cover' || layout === 'photo');
-  const data = { slide: slide || {}, image, title, ink: onPhoto ? '#fff' : ink, accent };
+  const data = { slide: slide || {}, image, title, ink: onPhoto ? '#fff' : ink, accent, titleSize };
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';

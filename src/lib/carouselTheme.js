@@ -12,7 +12,11 @@ export const CAROUSEL_COLORS = [
   { hex: '#f4cfd8', label: '로즈' },
 ];
 
-export const DEFAULT_THEME = Object.freeze({ color: CAROUSEL_COLORS[0].hex, palette: [] });
+// Cover title size, picked in the editor. Values are the largest font size (px on
+// the 1080-wide slide) the title may use; long titles still shrink to fit.
+export const TITLE_SIZES = { small: { label: '작게', max: 72, min: 44 }, normal: { label: '보통', max: 96, min: 56 }, large: { label: '크게', max: 120, min: 64 } };
+
+export const DEFAULT_THEME = Object.freeze({ color: CAROUSEL_COLORS[0].hex, palette: [], titleSize: 'normal' });
 export const PALETTE_MAX = 5;
 
 const INK = '#111111';
@@ -98,7 +102,8 @@ function readableSurface(color) {
 export function normalizeTheme(raw) {
   const color = cleanHex(raw?.color) || DEFAULT_THEME.color;
   const palette = [...new Set((Array.isArray(raw?.palette) ? raw.palette : []).map(cleanHex).filter(Boolean))].slice(0, PALETTE_MAX);
-  return { color, palette };
+  const titleSize = Object.hasOwn(TITLE_SIZES, raw?.titleSize) ? raw.titleSize : DEFAULT_THEME.titleSize;
+  return { color, palette, titleSize };
 }
 
 const MAX_SAMPLES = 40000;

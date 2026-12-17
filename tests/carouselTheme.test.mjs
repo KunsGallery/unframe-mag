@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CAROUSEL_COLORS, DEFAULT_THEME, contrastRatio, extractPalette, normalizeTheme, themeColors,
+  CAROUSEL_COLORS, DEFAULT_THEME, TITLE_SIZES, contrastRatio, extractPalette, normalizeTheme, themeColors,
 } from '../src/lib/carouselTheme.js';
 
 const HEX = /^#[0-9a-f]{6}$/;
@@ -33,8 +33,8 @@ test('text on every preset and on any colour stays readable', () => {
 });
 
 test('normalizeTheme keeps valid colours and falls back to the key colour', () => {
-  assert.deepEqual(normalizeTheme(null), { color: '#004aad', palette: [] });
-  assert.deepEqual(normalizeTheme({ color: '#ABCDEF', palette: ['#112233', 'red', '#112233', '#445566'] }), { color: '#abcdef', palette: ['#112233', '#445566'] });
+  assert.deepEqual(normalizeTheme(null), { color: '#004aad', palette: [], titleSize: 'normal' });
+  assert.deepEqual(normalizeTheme({ color: '#ABCDEF', palette: ['#112233', 'red', '#112233', '#445566'] }), { color: '#abcdef', palette: ['#112233', '#445566'], titleSize: 'normal' });
   assert.deepEqual(normalizeTheme({ color: 'blue' }).color, '#004aad');
   assert.equal(normalizeTheme({ palette: Array.from({ length: 9 }, (_, i) => `#00000${i}`) }).palette.length, 5);
 });
@@ -78,4 +78,12 @@ test('the tint over a background photo keeps the original blue and follows other
   assert.equal(themeColors('#004aad').overlay, 'rgba(0,51,125,.68)');
   assert.equal(themeColors('#1f3a78').overlay, 'rgba(31,58,120,.68)');
   assert.equal(themeColors('#f4cfd8').overlay, 'rgba(244,207,216,.82)');
+});
+
+test('the cover title size is small, normal or large and defaults to normal', () => {
+  assert.deepEqual(Object.keys(TITLE_SIZES), ['small', 'normal', 'large']);
+  assert.equal(normalizeTheme({ titleSize: 'large' }).titleSize, 'large');
+  assert.equal(normalizeTheme({ titleSize: 'small' }).titleSize, 'small');
+  assert.equal(normalizeTheme({ titleSize: 'huge' }).titleSize, 'normal');
+  assert.equal(normalizeTheme({}).titleSize, 'normal');
 });

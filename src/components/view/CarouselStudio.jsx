@@ -51,7 +51,7 @@ function GenerateOptions({ options, recommended, onChange, disabled }) {
   );
 }
 
-function SlideCanvas({ slide, index, total, assets, article, color, scale = 1, label, onPan }) {
+function SlideCanvas({ slide, index, total, assets, article, color, titleSize, scale = 1, label, onPan }) {
   const ref = useRef(null);
   const drag = useRef(null);
   const image = resolveSlideImage(slide, assets);
@@ -87,8 +87,9 @@ function SlideCanvas({ slide, index, total, assets, article, color, scale = 1, l
       title: article.title || "",
       category: article.category || "",
       color,
+      titleSize,
     });
-  }, [slide, index, total, assets.ready, article, image, color, scale]);
+  }, [slide, index, total, assets.ready, article, image, color, titleSize, scale]);
   return (
     <canvas ref={ref} role="img" aria-label={label}
       width={Math.round(CAROUSEL_SIZE.width * scale)} height={Math.round(CAROUSEL_SIZE.height * scale)}
@@ -253,7 +254,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
     for (const [index, slide] of slides.entries()) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", color: theme.color });
+      drawCarouselSlide(ctx, { slide, index, total: slides.length, image: resolveSlideImage(slide, assets), title: article.title || "", category: article.category || "", color: theme.color, titleSize: theme.titleSize });
       const blob = await canvasToBlob(canvas);
       files.push(new File([blob], carouselFileName(index), { type: "image/png" }));
     }
@@ -316,7 +317,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 {slides.map((slide, index) => (
                   <li key={slide.id} className={slide.id === selected.id ? "is-selected" : undefined}>
                     <button type="button" className="uf-carousel-thumb" aria-pressed={slide.id === selected.id} onClick={() => setSelectedId(slide.id)}>
-                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} color={theme.color} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
+                      <SlideCanvas slide={slide} index={index} total={slides.length} assets={assets} article={article} color={theme.color} titleSize={theme.titleSize} scale={THUMB_SCALE} label={`${index + 1}번 장`} />
                       {rewritingId === slide.id ? <span className="uf-carousel-thumb__busy">다시 쓰는 중</span> : null}
                       {findBaitPhrases(`${slide.heading} ${slide.body}`).length ? <span className="uf-carousel-thumb__warn" title="낚시형 표현이 있어요">!</span> : null}
                     </button>
@@ -335,7 +336,7 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
               </ol>
 
               <div className="uf-carousel-stage">
-                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article} color={theme.color}
+                <SlideCanvas slide={selected} index={selectedIndex} total={slides.length} assets={assets} article={article} color={theme.color} titleSize={theme.titleSize}
                   label={`${selectedIndex + 1}번 장 미리보기`}
                   onPan={busy || rewritingId === selected.id ? undefined : (background) => changeSelected({ background })}
                 />
@@ -350,6 +351,8 @@ export default function CarouselStudio({ article, user, onClose, onToast }) {
                 unavailable={unavailable}
                 rewriting={rewritingId === selected.id}
                 busy={!!busy}
+                titleSize={theme.titleSize}
+                onTitleSizeChange={(titleSize) => update((current) => ({ ...current, theme: normalizeTheme({ ...normalizeTheme(current.theme), titleSize }) }))}
                 onChange={changeSelected}
                 onRewrite={rewrite}
               />

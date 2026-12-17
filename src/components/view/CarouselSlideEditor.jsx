@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ImageOff, RefreshCw } from "lucide-react";
 import { BACKGROUND_EFFECTS, BACKGROUND_ZOOM, CAROUSEL_LIMITS, findBaitPhrases, normalizeBackground } from "../../lib/carouselModel";
 import { getOptimizedImageUrl } from "../../lib/imageUrl";
+import { TITLE_SIZES } from "../../lib/carouselTheme";
 
 const LAYOUT_LABELS = { cover: "표지", photo: "사진", text: "글자", quote: "인용", outro: "마무리" };
 const FIELD_LABELS = {
@@ -46,7 +47,7 @@ function BackgroundControls({ settings, onChange }) {
 }
 
 // Right-hand panel for the selected slide. Every change here is local: no AI call.
-export default function CarouselSlideEditor({ slide, coverUrl, images, unavailable = [], rewriting, busy, onChange, onRewrite }) {
+export default function CarouselSlideEditor({ slide, coverUrl, images, unavailable = [], rewriting, busy, titleSize = "normal", onTitleSizeChange, onChange, onRewrite }) {
   const [note, setNote] = useState("");
   const [headingLabel, bodyLabel] = FIELD_LABELS[slide.layout] || FIELD_LABELS.text;
   const choices = [
@@ -99,9 +100,21 @@ export default function CarouselSlideEditor({ slide, coverUrl, images, unavailab
         ? <BackgroundControls settings={slide.background} onChange={onChange} /> : null}
 
       <label className="uf-carousel-field">{headingLabel}
-        <input value={slide.heading} maxLength={CAROUSEL_LIMITS.heading} onChange={(event) => onChange({ heading: event.target.value })} />
-        <small>{slide.heading.length}/{CAROUSEL_LIMITS.heading}</small>
+        {/* Enter breaks the line exactly there on the card. */}
+        <textarea rows={Math.min(4, slide.heading.split("\n").length + 1)} value={slide.heading} maxLength={CAROUSEL_LIMITS.heading} onChange={(event) => onChange({ heading: event.target.value })} />
+        <small>{slide.heading.length}/{CAROUSEL_LIMITS.heading} · Enter로 원하는 곳에서 줄을 바꿔요.</small>
       </label>
+      {slide.layout === "cover" && onTitleSizeChange ? (
+        <fieldset className="uf-carousel-field">
+          <legend>표지 제목 크기</legend>
+          <div className="uf-share-card__segment">
+            {Object.entries(TITLE_SIZES).map(([key, { label }]) => (
+              <button key={key} type="button" aria-pressed={titleSize === key} onClick={() => onTitleSizeChange(key)}>{label}</button>
+            ))}
+          </div>
+          <small>모든 표지에 적용되고 '처음부터 다시'를 눌러도 유지돼요. 긴 제목은 칸에 맞춰 조금 줄어들 수 있어요.</small>
+        </fieldset>
+      ) : null}
       <label className="uf-carousel-field">{bodyLabel}
         <textarea rows={5} value={slide.body} maxLength={CAROUSEL_LIMITS.body} onChange={(event) => onChange({ body: event.target.value })} />
         <small>{slide.body.length}/{CAROUSEL_LIMITS.body}</small>

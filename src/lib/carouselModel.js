@@ -45,7 +45,10 @@ const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'",
 const decode = (value) => value.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (_, name) => ENTITIES[name]);
 
 const newId = () => (globalThis.crypto?.randomUUID?.() || `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
-const clip = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+const clip = (value, max) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim().slice(0, max) : '');
+// Headings may break where the editor pressed Enter: one break at a time, no
+// stray spaces around it.
+const clipHeading = (value, max) => clip(typeof value === 'string' ? value.replace(/[ \t]*\n[\s]*/g, '\n') : value, max);
 
 // HTML → text with block boundaries kept as line breaks.
 export function articlePlainText(contentHTML = '', max = 12000) {
@@ -106,7 +109,7 @@ export function normalizeSlide(raw, { imageCount = 0 } = {}) {
   return {
     id: typeof source.id === 'string' && source.id ? source.id : newId(),
     layout: CAROUSEL_LAYOUTS.includes(source.layout) ? source.layout : 'text',
-    heading: clip(source.heading, CAROUSEL_LIMITS.heading),
+    heading: clipHeading(source.heading, CAROUSEL_LIMITS.heading),
     body: clip(source.body, CAROUSEL_LIMITS.body),
     imageIndex: validImage ? index : null,
     background: normalizeBackground(source.background),

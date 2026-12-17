@@ -174,3 +174,27 @@ test('text slides over a background photo are tinted with the colour and keep re
   assert.ok(blue.fills.includes('rgba(0,51,125,.68)'));
   assert.equal(inkOf(blue, '제목'), '#ffffff');
 });
+
+test('the cover title breaks where the editor pressed Enter', () => {
+  const ctx = recorder();
+  drawCarouselSlide(ctx, { slide: { layout: 'cover', heading: '하지 않아도\n좋은 시간', body: '부제', imageIndex: null }, index: 0, total: 3 });
+  assert.ok(ctx.texts.includes('하지 않아도'));
+  assert.ok(ctx.texts.includes('좋은 시간'));
+});
+
+test('the cover title size follows small, normal and large', () => {
+  const fontFor = (titleSize) => {
+    const ctx = recorder();
+    const fonts = [];
+    const original = ctx.fillText;
+    ctx.fillText = function (text, ...rest) { if (text === '짧은 제목') fonts.push(this.font); return original.call(this, text, ...rest); };
+    drawCarouselSlide(ctx, { slide: { layout: 'cover', heading: '짧은 제목', body: '부제', imageIndex: null }, index: 0, total: 3, titleSize });
+    return Number(/(\d+)px/.exec(fonts[0])[1]);
+  };
+  const small = fontFor('small');
+  const normal = fontFor('normal');
+  const large = fontFor('large');
+  assert.equal(fontFor(undefined), normal);
+  assert.ok(small < normal && normal < large, `${small} ${normal} ${large}`);
+  assert.equal(normal, 96);
+});

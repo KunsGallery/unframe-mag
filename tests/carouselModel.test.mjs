@@ -156,3 +156,10 @@ test('saved backgrounds survive normalizing and reordering; legacy slides get sa
     { x: 0, y: 100, zoom: 200, effect: 'shade' });
   assert.deepEqual(normalizeBackground({ x: Infinity, y: null, zoom: '130', effect: 'invalid' }), slides[1].background);
 });
+
+test('normalizeSlide keeps line breaks typed into a heading, tidied', () => {
+  assert.equal(normalizeSlide({ heading: '아무것도 하지 않아도\n좋은 시간' }).heading, '아무것도 하지 않아도\n좋은 시간');
+  assert.equal(normalizeSlide({ heading: '첫 줄\r\n둘째 줄' }).heading, '첫 줄\n둘째 줄');
+  assert.equal(normalizeSlide({ heading: '첫 줄 \n\n\n\n 둘째 줄\n' }).heading, '첫 줄\n둘째 줄');
+  assert.equal(normalizeSlide({ body: '문단 하나\n\n문단 둘' }).body, '문단 하나\n\n문단 둘');
+});
