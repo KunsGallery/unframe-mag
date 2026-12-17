@@ -2,6 +2,7 @@ import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { normalizeBackground } from "./carouselModel";
 import { auth, db } from "../firebase/config";
 import { normalizeTheme } from "./carouselTheme";
+import { englishCarouselId, normalizeEnglishCarousel } from "./carouselEnglish";
 
 const carouselRef = (editionNo) => doc(db, "instagramCarousels", String(editionNo));
 
@@ -23,6 +24,32 @@ export function saveCarousel(editionNo, carousel, user) {
     model: carousel.model || null,
     options: carousel.options || null,
     theme: normalizeTheme(carousel.theme),
+    updatedAt: serverTimestamp(),
+    updatedBy: user?.email || "",
+  });
+}
+
+// The English edition sits beside the Korean one ("020-en"), under the same admin-only rule.
+const englishRef = (editionNo) => doc(db, "instagramCarousels", englishCarouselId(String(editionNo)));
+
+export async function loadEnglishCarousel(editionNo) {
+  const snapshot = await getDoc(englishRef(editionNo));
+  return snapshot.exists() ? normalizeEnglishCarousel(snapshot.data()) : null;
+}
+
+export function saveEnglishCarousel(editionNo, english, user) {
+  const clean = normalizeEnglishCarousel(english);
+  return setDoc(englishRef(editionNo), {
+    editionNo: String(editionNo),
+    lang: "en",
+    version: 1,
+    title: clean.title,
+    texts: clean.texts,
+    caption: clean.caption,
+    hashtags: clean.hashtags,
+    glosses: clean.glosses,
+    generatedAt: clean.generatedAt,
+    model: clean.model,
     updatedAt: serverTimestamp(),
     updatedBy: user?.email || "",
   });

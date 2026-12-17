@@ -1,6 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { checkAdmin, claimDailyUsage, loadPublishedArticle } from "../lib/carouselAccess.js";
 import { DEFAULT_MODEL, buildArticleBrief, buildCaptionRequest, buildGenerateRequest, buildRewriteRequest, runCarouselAi } from "../lib/carouselAi.js";
+import { buildEnglishGlossRequest, buildEnglishTranslateRequest, parseEnglishItems, runCarouselTranslate } from "../lib/carouselTranslate.js";
+import { parseGlossary } from "../lib/translateAi.js";
 import { CAROUSEL_LIMITS, CTA_LEVELS, SLIDE_RANGES, extractArticleImages, normalizeSlide, resolveSlideRange } from "../../src/lib/carouselModel.js";
 
 const MAX_BODY = 64 * 1024;
@@ -17,6 +19,14 @@ function parseBody(text) {
   const cta = body.cta ?? "soft";
   if (slideRange !== "auto" && !SLIDE_RANGES[slideRange]) return null;
   if (!CTA_LEVELS.includes(cta)) return null;
+  if (body.action === "translateEnglish" || body.action === "glossEnglish") {
+    const english = body.action === "glossEnglish";
+    const items = parseEnglishItems(body.items, english ? "en" : "ko");
+    if (!items) return null;
+    const glossary = parseGlossary(typeof body.glossary === "string" ? body.glossary.slice(0, 20000) : "");
+    const hashtags = Array.isArray(body.hashtags) ? body.hashtags.map(String).slice(0, CAROUSEL_LIMITS.hashtags) : [];
+    return { action: body.action, editionNo: String(body.editionNo), items, glossary, hashtags };
+  }
   if (body.action === "generate") return { action: "generate", editionNo: String(body.editionNo), slideRange, cta };
   if (body.action === "rewriteCaption") {
     const slides = body.slides ?? [];
@@ -38,7 +48,8 @@ const defaultDeps = {
   createClient: (env) => (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: AI_TIMEOUT_MS, maxRetries: 0 }) : null),
 };
 
-// Admin-only: plans an Instagram carousel for a published article, or rewrites one slide or the post text.
+// Admin-only: plans an Instagram carousel for a published article, rewrites one slide or the post text,
+// or makes and explains its English edition.
 export function createHandler(deps = defaultDeps) {
   return async function handler(request) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
@@ -66,6 +77,15 @@ export function createHandler(deps = defaultDeps) {
       const client = deps.createClient(deps.env);
       const brief = buildArticleBrief(article);
       const imageCount = extractArticleImages(article.contentHTML).length;
+
+      if (input.action === "translateEnglish" || input.action === "glossEnglish") {
+        const gloss = input.action === "glossEnglish";
+        const params = gloss
+          ? buildEnglishGlossRequest({ items: input.items, glossary: input.glossary }, { model })
+          : buildEnglishTranslateRequest({ items: input.items, hashtags: input.hashtags, glossary: input.glossary, article }, { model });
+        const out = await runCarouselTranslate(client, params, { kind: gloss ? "gloss" : "translate", items: input.items });
+        return json(200, { result: out.result, mock: out.mock, costKrw: out.costKrw, model: out.model, usedToday: usage.count });
+      }
 
       if (input.action === "generate") {
         const slideRange = resolveSlideRange(input.slideRange, brief.length);

@@ -31,12 +31,26 @@ export function carouselFileName(index) {
 
 const setFont = (ctx, size, weight = 700, style = '') => { ctx.font = `${style ? `${style} ` : ''}${weight} ${size}px ${FONT}`; };
 
+// Fields cut short while drawing the current slide ('heading', 'body', 'title').
+let clippedFields = null;
+const noteClipped = (field) => { if (field && clippedFields && !clippedFields.includes(field)) clippedFields.push(field); };
+
 // Fixed-size text wrapped to the width and cut to maxLines with an ellipsis.
-function fixedLines(ctx, text, { size, weight = 700, maxLines, width = INNER }) {
+function fixedLines(ctx, text, { size, weight = 700, maxLines, width = INNER, field }) {
   if (!text) return [];
   setFont(ctx, size, weight);
   const measure = (value) => ctx.measureText(value).width;
-  return clampLines(measure, wrapText(measure, text, width), maxLines, width);
+  const lines = wrapText(measure, text, width);
+  if (lines.length > maxLines) noteClipped(field);
+  return clampLines(measure, lines, maxLines, width);
+}
+
+// fitText, noting when even the smallest size had to cut the text.
+function fitted(ctx, text, options, field) {
+  const result = fitText(ctx, text, options);
+  const measure = (value) => ctx.measureText(value).width;
+  if (text && wrapText(measure, text, options.maxWidth).length > result.lines.length) noteClipped(field);
+  return result;
 }
 
 const BLUR_RADIUS = 7;
@@ -155,16 +169,16 @@ function rule(ctx, y, color) {
   ctx.fillRect(MARGIN, y, 64, 4);
 }
 
-function drawCoverSlide(ctx, { slide, title, ink, titleSize }) {
+function drawCoverSlide(ctx, { slide, title, ink, titleSize, lang }) {
   const size = TITLE_SIZES[titleSize] || TITLE_SIZES.normal;
   const bottom = FOOTER_Y - 72;
-  const titleLines = fixedLines(ctx, slide.body || title, { size: 36, weight: 600, maxLines: 2 });
+  const titleLines = fixedLines(ctx, slide.body || title, { size: 36, weight: 600, maxLines: 2, field: slide.body ? 'body' : 'title' });
   const titleTop = bottom - titleLines.length * 50;
-  const fitted = fitText(ctx, slide.heading || title, { maxWidth: INNER, maxHeight: titleSize === 'large' ? 620 : 520, maxSize: size.max, minSize: size.min, weight: 800, lineHeight: 1.22 });
-  const headingTop = titleTop - 56 - fitted.lines.length * fitted.lineHeight;
+  const head = fitted(ctx, slide.heading || title, { maxWidth: INNER, maxHeight: titleSize === 'large' ? 620 : 520, maxSize: size.max, minSize: size.min, weight: 800, lineHeight: 1.22 }, slide.heading ? 'heading' : 'title');
+  const headingTop = titleTop - 56 - head.lines.length * head.lineHeight;
   ctx.fillStyle = ink;
-  setFont(ctx, fitted.size, 800);
-  drawLines(ctx, fitted.lines, MARGIN, headingTop, fitted.lineHeight);
+  setFont(ctx, head.size, 800);
+  drawLines(ctx, head.lines, MARGIN, headingTop, head.lineHeight);
   rule(ctx, titleTop - 30, ink);
   ctx.fillStyle = ink;
   setFont(ctx, 36, 600);
@@ -173,13 +187,13 @@ function drawCoverSlide(ctx, { slide, title, ink, titleSize }) {
   ctx.globalAlpha = 1;
   setFont(ctx, 26, 700);
   ctx.textAlign = 'right';
-  ctx.fillText('넘겨 보기  →', CAROUSEL_SIZE.width - MARGIN, FOOTER_Y - 48);
+  ctx.fillText(lang === 'en' ? 'Swipe  →' : '넘겨 보기  →', CAROUSEL_SIZE.width - MARGIN, FOOTER_Y - 48);
   ctx.textAlign = 'left';
 }
 
 function drawPhotoSlide(ctx, { slide }) {
-  const bodyLines = fixedLines(ctx, slide.body, { size: 34, weight: 500, maxLines: 4 });
-  const headingLines = fixedLines(ctx, slide.heading, { size: 52, weight: 800, maxLines: 2 });
+  const bodyLines = fixedLines(ctx, slide.body, { size: 34, weight: 500, maxLines: 4, field: 'body' });
+  const headingLines = fixedLines(ctx, slide.heading, { size: 52, weight: 800, maxLines: 2, field: 'heading' });
   const bodyTop = FOOTER_Y - 64 - bodyLines.length * 52;
   const headingTop = bodyTop - (bodyLines.length ? 28 : 0) - headingLines.length * 66;
   ctx.fillStyle = '#fff';
@@ -194,7 +208,7 @@ function drawPhotoSlide(ctx, { slide }) {
 function drawTextSlide(ctx, { slide, ink }) {
   let y = TOP + 190;
   ctx.fillStyle = ink;
-  const headingLines = fixedLines(ctx, slide.heading, { size: 56, weight: 800, maxLines: 3 });
+  const headingLines = fixedLines(ctx, slide.heading, { size: 56, weight: 800, maxLines: 3, field: 'heading' });
   if (headingLines.length) {
     setFont(ctx, 56, 800);
     y = drawLines(ctx, headingLines, MARGIN, y, 74) + 36;
@@ -202,9 +216,9 @@ function drawTextSlide(ctx, { slide, ink }) {
     ctx.fillStyle = ink;
     y += 60;
   }
-  const fitted = fitText(ctx, slide.body, { maxWidth: INNER, maxHeight: FOOTER_Y - 80 - y, maxSize: 44, minSize: 30, weight: 500, lineHeight: 1.62 });
-  setFont(ctx, fitted.size, 500);
-  drawLines(ctx, fitted.lines, MARGIN, y, fitted.lineHeight);
+  const body = fitted(ctx, slide.body, { maxWidth: INNER, maxHeight: FOOTER_Y - 80 - y, maxSize: 44, minSize: 30, weight: 500, lineHeight: 1.62 }, 'body');
+  setFont(ctx, body.size, 500);
+  drawLines(ctx, body.lines, MARGIN, y, body.lineHeight);
 }
 
 function drawQuoteSlide(ctx, { slide, accent }) {
@@ -212,12 +226,12 @@ function drawQuoteSlide(ctx, { slide, accent }) {
   setFont(ctx, 160, 900);
   ctx.fillText('“', MARGIN - 8, TOP + 110);
   const top = TOP + 330;
-  const sourceLines = fixedLines(ctx, slide.heading ? `— ${slide.heading}` : '', { size: 28, weight: 600, maxLines: 1 });
+  const sourceLines = fixedLines(ctx, slide.heading ? `— ${slide.heading}` : '', { size: 28, weight: 600, maxLines: 1, field: 'heading' });
   const maxHeight = FOOTER_Y - 120 - top - (sourceLines.length ? 80 : 0);
-  const fitted = fitText(ctx, slide.body, { maxWidth: INNER, maxHeight, maxSize: 64, minSize: 40, weight: 700, lineHeight: 1.45 });
+  const quote = fitted(ctx, slide.body, { maxWidth: INNER, maxHeight, maxSize: 64, minSize: 40, weight: 700, lineHeight: 1.45 }, 'body');
   ctx.fillStyle = INK;
-  setFont(ctx, fitted.size, 700);
-  const end = drawLines(ctx, fitted.lines, MARGIN, top, fitted.lineHeight);
+  setFont(ctx, quote.size, 700);
+  const end = drawLines(ctx, quote.lines, MARGIN, top, quote.lineHeight);
   if (sourceLines.length) {
     ctx.fillStyle = accent;
     setFont(ctx, 28, 600);
@@ -227,9 +241,9 @@ function drawQuoteSlide(ctx, { slide, accent }) {
 
 function drawOutroSlide(ctx, { slide, title, ink }) {
   const center = CAROUSEL_SIZE.width / 2;
-  const headingLines = fixedLines(ctx, slide.heading, { size: 64, weight: 800, maxLines: 3 });
-  const bodyLines = fixedLines(ctx, slide.body, { size: 34, weight: 600, maxLines: 2 });
-  const titleLines = fixedLines(ctx, title, { size: 28, weight: 500, maxLines: 2 });
+  const headingLines = fixedLines(ctx, slide.heading, { size: 64, weight: 800, maxLines: 3, field: 'heading' });
+  const bodyLines = fixedLines(ctx, slide.body, { size: 34, weight: 600, maxLines: 2, field: 'body' });
+  const titleLines = fixedLines(ctx, title, { size: 28, weight: 500, maxLines: 2, field: 'title' });
   const blockHeight = headingLines.length * 84 + (bodyLines.length ? 48 + bodyLines.length * 50 : 0);
   let y = (CAROUSEL_SIZE.height - blockHeight) / 2 - 40;
   ctx.fillStyle = ink;
@@ -258,12 +272,15 @@ function drawOutroSlide(ctx, { slide, title, ink }) {
  * text and closing slides over a photo are tinted with it. Text on it turns white
  * or near-black to stay readable. Cover and photo slides over a photo keep white
  * text on the dark gradient; quote slides stay on paper.
+ * `lang: 'en'` writes the slide's own fixed words in English.
+ * Returns { clipped }: the fields ('heading', 'body', 'title') cut short to fit.
  */
-export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', color = null, titleSize = 'normal' } = {}) {
+export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = null, title = '', category = '', color = null, titleSize = 'normal', lang = 'ko' } = {}) {
   const layout = effectiveLayout(slide, image);
   const { surface, ink, accent, overlay } = themeColors(color);
   const onPhoto = image && (layout === 'cover' || layout === 'photo');
-  const data = { slide: slide || {}, image, title, ink: onPhoto ? '#fff' : ink, accent, titleSize };
+  const data = { slide: slide || {}, image, title, ink: onPhoto ? '#fff' : ink, accent, titleSize, lang };
+  clippedFields = [];
   ctx.save();
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
@@ -280,4 +297,7 @@ export function drawCarouselSlide(ctx, { slide, index = 0, total = 1, image = nu
   else drawTextSlide(ctx, data);
   footer(ctx, { index, total, color: chrome, site: layout === 'cover' || layout === 'outro' });
   ctx.restore();
+  const clipped = clippedFields;
+  clippedFields = null;
+  return { clipped };
 }

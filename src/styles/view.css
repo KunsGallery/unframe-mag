@@ -217,6 +217,19 @@ html.dark .uf-selection-share { background: #f4f4f5; color: #111; }
 .uf-carousel-banner.is-warn { background: #fff4d6; color: #6b4a00; margin-bottom: 0; }
 .uf-carousel-warn { color: #8a5a00; font-size: 12px; font-weight: 700; }
 .uf-carousel-thumb__warn { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f5b400; color: #111; font-size: 12px; font-weight: 900; }
+.uf-carousel-thumb__clip { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 4px; background: #d93025; color: #fff; font-size: 11px; font-weight: 800; }
+.uf-carousel-lang { margin-bottom: 14px; max-width: 220px; }
+.uf-carousel-en[hidden] { display: none; }
+.uf-carousel-editor { display: grid; gap: 16px; }
+.uf-carousel-en-field { display: grid; gap: 8px; }
+.uf-carousel-en-source, .uf-carousel-gloss p { margin: 0; font-size: 13px; line-height: 1.6; word-break: keep-all; white-space: pre-line; }
+.uf-carousel-en-source { color: var(--uf-muted); }
+.uf-carousel-en-source span, .uf-carousel-gloss span { display: inline-block; margin-right: 8px; font-size: 11px; font-weight: 800; color: var(--uf-muted); }
+.uf-carousel-gloss { display: grid; gap: 4px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, #004aad 8%, transparent); }
+.uf-carousel-gloss.is-stale { background: #fff4d6; color: #6b4a00; }
+.uf-carousel-gloss.is-stale p { opacity: .7; }
+.uf-carousel-gloss strong { font-size: 12px; }
+.uf-carousel-gloss.is-none { margin: 0; font-size: 12px; color: var(--uf-muted); background: transparent; padding: 0; }
 .uf-carousel-options { display: flex; flex-wrap: wrap; gap: 16px 24px; justify-content: center; }
 .uf-carousel-options fieldset { display: grid; gap: 0; }
 .uf-carousel-regen { display: grid; gap: 8px; margin-top: 24px; padding-top: 18px; border-top: 1px solid color-mix(in srgb, var(--uf-text) 12%, transparent); }
