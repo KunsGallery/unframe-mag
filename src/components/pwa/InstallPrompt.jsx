@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { t } from "../../i18n/index.js";
 
 function isIOS() {
   return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
@@ -86,12 +87,12 @@ export default function InstallPrompt() {
               Install App
             </div>
             <div className="mt-2 text-base font-black tracking-tight">
-              홈 화면에 추가하고 앱처럼 실행하기
+              {t("홈 화면에 추가하고 앱처럼 실행하기")}
             </div>
             <div className="mt-2 text-sm opacity-70 leading-6">
               {desktopMode
-                ? "데스크탑에서 앱처럼 열고 빠르게 접근할 수 있어요."
-                : "홈 화면에 추가하면 앱처럼 전체 화면으로 바로 실행돼요."}
+                ? t("데스크탑에서 앱처럼 열고 빠르게 접근할 수 있어요.")
+                : t("홈 화면에 추가하면 앱처럼 전체 화면으로 바로 실행돼요.")}
             </div>
           </div>
 
@@ -100,7 +101,7 @@ export default function InstallPrompt() {
             className="shrink-0 text-xs font-black opacity-50 hover:opacity-100"
             type="button"
           >
-            닫기
+            {t("닫기")}
           </button>
         </div>
 
@@ -110,7 +111,7 @@ export default function InstallPrompt() {
             className="px-4 py-3 rounded-xl bg-[#004aad] text-white text-sm font-black"
             type="button"
           >
-            {isIOS() ? "설치 방법 보기" : desktopMode ? "앱 설치" : "홈 화면에 추가"}
+            {isIOS() ? t("설치 방법 보기") : desktopMode ? t("앱 설치") : t("홈 화면에 추가")}
           </button>
 
           <button
@@ -118,7 +119,7 @@ export default function InstallPrompt() {
             className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm font-black"
             type="button"
           >
-            나중에
+            {t("나중에")}
           </button>
         </div>
       </div>
@@ -130,13 +131,13 @@ export default function InstallPrompt() {
               iPhone / iPad
             </div>
             <div className="mt-2 text-xl font-black tracking-tight">
-              홈 화면에 추가하는 방법
+              {t("홈 화면에 추가하는 방법")}
             </div>
 
             <div className="mt-5 space-y-3 text-sm leading-6 opacity-80">
-              <div>1. 하단 또는 상단의 <b>공유</b> 버튼을 누르세요.</div>
-              <div>2. <b>홈 화면에 추가</b>를 선택하세요.</div>
-              <div>3. 이름을 확인하고 <b>추가</b>를 누르세요.</div>
+              <div>{t("1. 하단 또는 상단의")}{" "}<b>{t("공유")}</b>{" "}{t("버튼을 누르세요.")}</div>
+              <div>{t("2. 다음을 선택하세요:")}{" "}<b>{t("홈 화면에 추가")}</b></div>
+              <div>{t("3. 이름을 확인하고")}{" "}<b>{t("추가")}</b>{t("를 누르세요.")}</div>
             </div>
 
             <div className="mt-6 flex gap-2">
@@ -145,14 +146,14 @@ export default function InstallPrompt() {
                 className="px-4 py-3 rounded-xl bg-[#004aad] text-white text-sm font-black"
                 type="button"
               >
-                확인
+                {t("확인")}
               </button>
               <button
                 onClick={() => setShowIOSGuide(false)}
                 className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm font-black"
                 type="button"
               >
-                닫기
+                {t("닫기")}
               </button>
             </div>
           </div>

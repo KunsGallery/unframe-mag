@@ -3,6 +3,9 @@ import { collection, getDocs, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { estimateReadMinutes } from '../lib/readingMeta';
 import { cardProjection } from '../lib/publicIndex';
+import { getLang } from '../i18n/index.js';
+import { loadTranslationSummaries } from '../lib/articleTranslationApi';
+import { localizeCards } from '../lib/articleTranslation';
 
 let cached, pending;
 async function loadIndex() {
@@ -31,21 +34,24 @@ function getIndex(refresh) {
   return pending;
 }
 
-export default function usePublicArticleIndex() {
+// Reader lists pass { localize: true } to show English card text in EN mode;
+// staff screens keep the Korean index.
+export default function usePublicArticleIndex({ localize = false } = {}) {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
-    getIndex(attempt > 0).then((items) => {
-      if (alive) setArticles(items);
+    const english = localize && getLang() === 'en';
+    Promise.all([getIndex(attempt > 0), english ? loadTranslationSummaries() : null]).then(([items, summaries]) => {
+      if (alive) setArticles(english ? localizeCards(items, summaries) : items);
     }).catch(() => {
       if (alive) setError(true);
     }).finally(() => {
       if (alive) setLoading(false);
     });
     return () => { alive = false; };
-  }, [attempt]);
+  }, [attempt, localize]);
   return { articles, loading, error, retry: () => { setLoading(true); setError(false); setAttempt((n) => n + 1); } };
 }

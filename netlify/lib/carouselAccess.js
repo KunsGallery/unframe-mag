@@ -36,8 +36,8 @@ export async function checkAdmin(idToken, editionNo, { fetch = globalThis.fetch 
 }
 
 // Read-then-write counter; good enough to stop runaway clicks, not a strict quota.
-export async function claimDailyUsage(idToken, { limit = 40, now = new Date(), fetch = globalThis.fetch } = {}) {
-  const url = `${DOCS}/carouselAiUsage/${kstDateKey(now)}`;
+export async function claimDailyUsage(idToken, { limit = 40, now = new Date(), fetch = globalThis.fetch, counter = 'carouselAiUsage' } = {}) {
+  const url = `${DOCS}/${counter}/${kstDateKey(now)}`;
   const current = await fetch(url, { headers: bearer(idToken), signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!current.ok && current.status !== 404) throw new Error(`firestore-${current.status}`);
   const count = current.status === 404 ? 0 : Number((await current.json()).fields?.count?.integerValue || 0);

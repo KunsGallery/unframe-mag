@@ -4,6 +4,7 @@ import { db } from "../../firebase/config";
 import { useNavigate } from "react-router-dom";
 import { estimateReadMinutes, timeEmoji } from "../../lib/readingMeta";
 import { getCoverImageUrl } from "../../lib/imageUrl";
+import { t } from "../../i18n/index.js";
 
 function Card({ label, article }) {
   const nav = useNavigate();
@@ -87,7 +88,7 @@ function Card({ label, article }) {
 
         <div className="mt-4 flex items-center justify-between gap-3 flex-wrap">
           <div className="text-[11px] font-black uppercase tracking-[0.25em] text-white/60">
-            {article?.category || "ARTICLE"} · {readEmoji} 예상 {readMinutes}분
+            {article?.category || "ARTICLE"} · {readEmoji} {t("예상 {n}분", { n: readMinutes })}
           </div>
 
           <div className="text-[11px] font-black uppercase tracking-[0.28em] text-[#9fc3ff]">

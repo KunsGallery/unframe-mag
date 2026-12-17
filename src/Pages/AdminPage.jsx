@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import UserRewardsPanel from "../components/admin/UserRewardsPanel";
+import BulkTranslationPanel from "../components/admin/BulkTranslationPanel";
 import { isAdminEmail } from "../constants/admin";
 import { Save } from "lucide-react";
 import { normalizeNetworkConfig, normalizeSiteUrl, SITE_LINK_FIELDS } from "../lib/siteLinks";
@@ -245,6 +246,8 @@ export default function AdminPage({ user, isDarkMode, onToast }) {
             {saving ? "SAVING…" : "SAVE"}
           </button>
         </div>
+
+        {isAdmin ? <BulkTranslationPanel user={user} onToast={toast} /> : null}
 
         <section className="mt-12 border-t border-[var(--uf-border)] pt-8">
           <h2 className="text-2xl font-black italic uppercase">Network & Site Links</h2>

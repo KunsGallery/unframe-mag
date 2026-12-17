@@ -3,6 +3,7 @@ import TierBadge from "./TierBadge";
 import HeroMetricCard from "./HeroMetricCard";
 import MiniStat from "./MiniStat";
 import { yyyymmddLocal } from "../../lib/myPageFormat";
+import { t } from "../../i18n/index.js";
 
 export default function MyPageHero({ isDarkMode, user, profile, profilePhotoURL, profileName, profileInitials, photoUploading, photoProgress, saveProfilePhoto, hasFirstSave, xp, level, streak, savedCount, dailyLoading, dailyCounts }) {
   return (
@@ -26,9 +27,7 @@ export default function MyPageHero({ isDarkMode, user, profile, profilePhotoURL,
                 Reader Identity
               </h1>
               <p className="mt-4 max-w-[640px] text-sm sm:text-[15px] leading-6 opacity-70">
-                저장한 글, 활동 기록, 스티커와 업적, 그리고 에디터라면
-                독자 반응까지. U# 안에서의 취향과 흔적을 한 화면에 모아둔
-                개인 아카이브입니다.
+                {t("저장한 글, 활동 기록, 스티커와 업적, 그리고 에디터라면 독자 반응까지. U# 안에서의 취향과 흔적을 한 화면에 모아둔 개인 아카이브입니다.")}
               </p>
             </div>
 
@@ -77,8 +76,8 @@ export default function MyPageHero({ isDarkMode, user, profile, profilePhotoURL,
                 />
                 <div className="text-[11px] opacity-55">
                   {photoUploading
-                    ? `업로드 중 ${Math.min(100, Math.max(0, photoProgress || 0))}%`
-                    : "프로필 사진을 바꿀 수 있어요."}
+                    ? t("업로드 중 {n}%", { n: Math.min(100, Math.max(0, photoProgress || 0)) })
+                    : t("프로필 사진을 바꿀 수 있어요.")}
                 </div>
               </div>
 
@@ -168,8 +167,7 @@ export default function MyPageHero({ isDarkMode, user, profile, profilePhotoURL,
           </div>
 
           <p className="mt-4 text-[12px] leading-5 opacity-60">
-            오늘의 반응과 행동은 자동으로 기록됩니다. 자주 읽고,
-            저장하고, 공유할수록 U# 안의 리더 프로필이 더 또렷해집니다.
+            {t("오늘의 반응과 행동은 자동으로 기록됩니다. 자주 읽고, 저장하고, 공유할수록 U# 안의 리더 프로필이 더 또렷해집니다.")}
           </p>
         </div>
       </div>

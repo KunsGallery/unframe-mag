@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "../../firebase/config";
+import { t } from "../../i18n/index.js";
 
 function padEdition(editionNo) {
   if (!editionNo) return "---";
@@ -85,7 +86,7 @@ export default function MoreFromEditor({ article, isDarkMode }) {
 
       <div className="mt-3">
         {loading ? (
-          <div className="text-sm opacity-70">불러오는 중…</div>
+          <div className="text-sm opacity-70">{t("불러오는 중…")}</div>
         ) : (
           <div
             className={`rounded-2xl border ${

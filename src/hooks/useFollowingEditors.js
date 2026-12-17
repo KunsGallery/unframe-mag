@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, doc, onSnapshot, writeBatch } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { useUserProfiles } from "./useUserProfiles";
+import { t } from "../i18n/index.js";
 
 export function useFollowingEditors(uid, toast) {
   const [followingEditors, setFollowingEditors] = useState([]);
@@ -57,10 +58,10 @@ export function useFollowingEditors(uid, toast) {
       batch.delete(doc(db, "users", uid, "followingEditors", editorUid));
       batch.delete(doc(db, "users", editorUid, "followers", uid));
       await batch.commit();
-      toast("언팔로우 완료");
+      toast(t("언팔로우 완료"));
     } catch (e) {
       console.error(e);
-      toast("언팔로우 실패");
+      toast(t("언팔로우 실패"));
     }
   };
 

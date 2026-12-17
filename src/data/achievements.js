@@ -1,3 +1,4 @@
+import { tk } from "../i18n/store.js";
 // src/data/achievements.js
 
 /**
@@ -51,7 +52,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "ach_first_comment",
     title: "First Comment",
-    desc: "첫 댓글",
+    desc: tk("첫 댓글"),
     xpReward: 20,
     stickerRewardId: "first_comment",
     category: "comment",
@@ -63,7 +64,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "ach_first_save",
     title: "First Save",
-    desc: "첫 저장",
+    desc: tk("첫 저장"),
     xpReward: 10,
     stickerRewardId: "first_save",
     category: "save",
@@ -75,7 +76,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "ach_poll_vote",
     title: "First Vote",
-    desc: "첫 투표",
+    desc: tk("첫 투표"),
     xpReward: 10,
     stickerRewardId: "poll_voter",
     category: "vote",
@@ -87,7 +88,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "ach_first_share",
     title: "First Share",
-    desc: "첫 공유",
+    desc: tk("첫 공유"),
     xpReward: 15,
     stickerRewardId: "first_share",
     category: "share",
@@ -99,7 +100,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "ach_first_visit",
     title: "First Visit",
-    desc: "첫 방문",
+    desc: tk("첫 방문"),
     xpReward: 5,
     stickerRewardId: "first_visit",
     category: "visit",
@@ -114,7 +115,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "streak_7",
     title: "7 Days Streak",
-    desc: "연속 출석 7일",
+    desc: tk("연속 출석 7일"),
     xpBonus: 50,
     category: "streak",
     rarity: "rare",
@@ -124,7 +125,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "streak_30",
     title: "30 Days Streak",
-    desc: "연속 출석 30일",
+    desc: tk("연속 출석 30일"),
     xpBonus: 200,
     category: "streak",
     rarity: "epic",
@@ -134,7 +135,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "streak_100",
     title: "100 Days Streak",
-    desc: "연속 출석 100일",
+    desc: tk("연속 출석 100일"),
     xpBonus: 600,
     category: "streak",
     rarity: "legendary",
@@ -147,7 +148,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "comments_10",
     title: "10 Comments",
-    desc: "댓글 10개",
+    desc: tk("댓글 10개"),
     xpBonus: 80,
     category: "comment",
     rarity: "rare",
@@ -157,7 +158,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "comments_30",
     title: "30 Comments",
-    desc: "댓글 30개",
+    desc: tk("댓글 30개"),
     xpBonus: 180,
     category: "comment",
     rarity: "epic",
@@ -167,7 +168,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "comments_100",
     title: "100 Comments",
-    desc: "댓글 100개",
+    desc: tk("댓글 100개"),
     xpBonus: 500,
     category: "comment",
     rarity: "legendary",
@@ -181,7 +182,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "save_10",
     title: "10 Saves",
-    desc: "유니크 저장 10개",
+    desc: tk("유니크 저장 10개"),
     xpBonus: 80,
     category: "save",
     rarity: "rare",
@@ -192,7 +193,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "save_50",
     title: "50 Saves",
-    desc: "유니크 저장 50개",
+    desc: tk("유니크 저장 50개"),
     xpBonus: 220,
     category: "save",
     rarity: "epic",
@@ -203,7 +204,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "save_100",
     title: "100 Saves",
-    desc: "유니크 저장 100개",
+    desc: tk("유니크 저장 100개"),
     xpBonus: 500,
     category: "save",
     rarity: "legendary",
@@ -217,7 +218,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "votes_10",
     title: "10 Votes",
-    desc: "투표 10회",
+    desc: tk("투표 10회"),
     xpBonus: 70,
     category: "vote",
     rarity: "rare",
@@ -227,7 +228,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "votes_30",
     title: "30 Votes",
-    desc: "투표 30회",
+    desc: tk("투표 30회"),
     xpBonus: 160,
     category: "vote",
     rarity: "epic",
@@ -240,7 +241,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "shares_5",
     title: "5 Shares",
-    desc: "공유 5회",
+    desc: tk("공유 5회"),
     xpBonus: 60,
     category: "share",
     rarity: "rare",
@@ -250,7 +251,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "shares_20",
     title: "20 Shares",
-    desc: "공유 20회",
+    desc: tk("공유 20회"),
     xpBonus: 180,
     category: "share",
     rarity: "epic",
@@ -263,7 +264,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "visit_7",
     title: "7 Visits",
-    desc: "7일 이상 방문",
+    desc: tk("7일 이상 방문"),
     xpBonus: 40,
     category: "visit",
     rarity: "common",
@@ -273,7 +274,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "visit_30",
     title: "30 Visits",
-    desc: "30일 이상 방문",
+    desc: tk("30일 이상 방문"),
     xpBonus: 150,
     category: "visit",
     rarity: "epic",
@@ -283,7 +284,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "views_10",
     title: "10 Articles Read",
-    desc: "아티클 10개 열람",
+    desc: tk("아티클 10개 열람"),
     xpBonus: 40,
     category: "reading",
     rarity: "common",
@@ -293,7 +294,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "views_50",
     title: "50 Articles Read",
-    desc: "아티클 50개 열람",
+    desc: tk("아티클 50개 열람"),
     xpBonus: 140,
     category: "reading",
     rarity: "rare",
@@ -303,7 +304,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "views_100",
     title: "100 Articles Read",
-    desc: "아티클 100개 열람",
+    desc: tk("아티클 100개 열람"),
     xpBonus: 320,
     category: "reading",
     rarity: "epic",
@@ -318,7 +319,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "night_owl",
     title: "Night Owl",
-    desc: "심야 시간대에 꾸준히 활동",
+    desc: tk("심야 시간대에 꾸준히 활동"),
     xpBonus: 70,
     category: "time",
     rarity: "rare",
@@ -329,7 +330,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "weekend_wanderer",
     title: "Weekend Wanderer",
-    desc: "주말에 활발히 활동",
+    desc: tk("주말에 활발히 활동"),
     xpBonus: 70,
     category: "time",
     rarity: "rare",
@@ -340,7 +341,7 @@ export const ACHIEVEMENTS = [
   defineAchievement({
     id: "longform_reader",
     title: "Longform Reader",
-    desc: "긴 글을 꾸준히 읽는 독자",
+    desc: tk("긴 글을 꾸준히 읽는 독자"),
     xpBonus: 100,
     category: "reading",
     rarity: "epic",
@@ -375,7 +376,7 @@ export function getAchievementMeta(id) {
       id: "",
       title: "Unknown Achievement",
       name: "Unknown Achievement",
-      desc: "알 수 없는 업적",
+      desc: tk("알 수 없는 업적"),
       xpReward: 0,
       xpBonus: 0,
       stickerRewardId: null,
@@ -392,7 +393,7 @@ export function getAchievementMeta(id) {
       id,
       title: id,
       name: id,
-      desc: "설명이 아직 등록되지 않은 업적입니다.",
+      desc: tk("설명이 아직 등록되지 않은 업적입니다."),
       xpReward: 0,
       xpBonus: 0,
       stickerRewardId: null,

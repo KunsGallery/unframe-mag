@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { t } from "../../i18n/index.js";
 
 function readNotes(editor) {
   const notes = [];
@@ -39,7 +40,7 @@ export default function ArticleFootnotes({ editor, root }) {
       marker.id = `uf-fnref-${index + 1}`;
       marker.tabIndex = 0;
       marker.setAttribute("role", "button");
-      marker.setAttribute("aria-label", `각주 ${index + 1} 보기`);
+      marker.setAttribute("aria-label", t("각주 {n} 보기", { n: index + 1 }));
       marker.removeAttribute("title");
     });
     const show = (event) => {
@@ -81,21 +82,21 @@ export default function ArticleFootnotes({ editor, root }) {
   return (
     <>
       {open && notes[open.index] !== undefined && (
-        <div ref={popover} className="uf-footnote-pop" role="dialog" aria-label={`각주 ${open.index + 1}`} style={{ top: open.top, left: open.left }}>
+        <div ref={popover} className="uf-footnote-pop" role="dialog" aria-label={t("각주 {n}", { n: open.index + 1 })} style={{ top: open.top, left: open.left }}>
           <p><strong>{open.index + 1}</strong>{notes[open.index]}</p>
           <div>
-            <a href={`#uf-fn-${open.index + 1}`} onClick={(event) => { event.preventDefault(); setOpen(null); scrollToId(event.currentTarget, `uf-fn-${open.index + 1}`); }}>주석 목록에서 보기</a>
-            <button type="button" aria-label="각주 닫기" onClick={(event) => { const doc = event.currentTarget.ownerDocument; setOpen(null); doc.getElementById(`uf-fnref-${open.index + 1}`)?.focus(); }}><X size={14} /></button>
+            <a href={`#uf-fn-${open.index + 1}`} onClick={(event) => { event.preventDefault(); setOpen(null); scrollToId(event.currentTarget, `uf-fn-${open.index + 1}`); }}>{t("주석 목록에서 보기")}</a>
+            <button type="button" aria-label={t("각주 닫기")} onClick={(event) => { const doc = event.currentTarget.ownerDocument; setOpen(null); doc.getElementById(`uf-fnref-${open.index + 1}`)?.focus(); }}><X size={14} /></button>
           </div>
         </div>
       )}
       <section className="uf-footnotes" aria-labelledby="uf-footnotes-title" role="doc-endnotes">
-        <h2 id="uf-footnotes-title">주석</h2>
+        <h2 id="uf-footnotes-title">{t("주석")}</h2>
         <ol>
           {notes.map((note, index) => (
             <li key={index} id={`uf-fn-${index + 1}`}>
               <span>{note}</span>
-              <a href={`#uf-fnref-${index + 1}`} aria-label={`본문 ${index + 1}번 위치로`} onClick={(event) => {
+              <a href={`#uf-fnref-${index + 1}`} aria-label={t("본문 {n}번 위치로", { n: index + 1 })} onClick={(event) => {
                 event.preventDefault();
                 scrollToId(event.currentTarget, `uf-fnref-${index + 1}`);
               }}>↩</a>

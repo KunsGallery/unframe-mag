@@ -32,6 +32,7 @@ import {
   sortHomeArchive,
 } from "../lib/homeEditorial";
 import "../styles/home-editorial.css";
+import { t } from "../i18n/index.js";
 
 const articlePath = (article) => `/article/${article.editionNo}`;
 
@@ -60,7 +61,7 @@ function ArticleMeta({ article }) {
   return (
     <div className="home-meta">
       <span>{article.category}</span>
-      {article.readMinutes > 0 && <span>{article.readMinutes}분 읽기</span>}
+      {article.readMinutes > 0 && <span>{t("{n}분 읽기", { n: article.readMinutes })}</span>}
     </div>
   );
 }
@@ -81,7 +82,7 @@ function Story({ article }) {
         <p>{article.excerpt || article.subtitle}</p>
       )}
       <Link className="home-text-link" to={articlePath(article)}>
-        기사 읽기 <ArrowUpRight size={16} />
+        {t("기사 읽기")}{" "}<ArrowUpRight size={16} />
       </Link>
     </article>
   );
@@ -135,7 +136,7 @@ function CoverStage({ stories }) {
     <section
       ref={stage}
       className="home-cover home-container"
-      aria-label="대표 기사"
+      aria-label={t("대표 기사")}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -166,16 +167,16 @@ function CoverStage({ stories }) {
             {current.excerpt || current.subtitle || ""}
           </p>
           {current.author && (
-            <p className="home-byline">글 · {current.author}</p>
+            <p className="home-byline">{t("글 · {name}", { name: current.author })}</p>
           )}
           <Link className="home-text-link" to={articlePath(current)}>
-            이야기 읽기 <ArrowUpRight size={18} />
+            {t("이야기 읽기")}{" "}<ArrowUpRight size={18} />
           </Link>
         </div>
       </div>
       {stories.length > 1 && (
         <div className="home-cover-bottom">
-          <div className="home-cover-tabs" aria-label="대표 기사 선택">
+          <div className="home-cover-tabs" aria-label={t("대표 기사 선택")}>
             {stories.map((article, position) => (
               <button
                 type="button"
@@ -190,8 +191,8 @@ function CoverStage({ stories }) {
           <div className="home-controls">
             <button
               type="button"
-              aria-label="이전 대표 기사"
-              title="이전 대표 기사"
+              aria-label={t("이전 대표 기사")}
+              title={t("이전 대표 기사")}
               onClick={() => select(index - 1)}
             >
               <ArrowLeft size={18} />
@@ -199,8 +200,8 @@ function CoverStage({ stories }) {
             {!reduced && (
               <button
                 type="button"
-                aria-label={paused ? "자동 전환 재생" : "자동 전환 일시정지"}
-                title={paused ? "자동 전환 재생" : "자동 전환 일시정지"}
+                aria-label={paused ? t("자동 전환 재생") : t("자동 전환 일시정지")}
+                title={paused ? t("자동 전환 재생") : t("자동 전환 일시정지")}
                 onClick={() => setPaused(!paused)}
               >
                 {paused ? <Play size={16} /> : <Pause size={16} />}
@@ -208,8 +209,8 @@ function CoverStage({ stories }) {
             )}
             <button
               type="button"
-              aria-label="다음 대표 기사"
-              title="다음 대표 기사"
+              aria-label={t("다음 대표 기사")}
+              title={t("다음 대표 기사")}
               onClick={() => select(index + 1)}
             >
               <ArrowRight size={18} />
@@ -227,19 +228,19 @@ function RankingBoard({ title, rollup }) {
     <div className="home-board">
       <h3>{title}</h3>
       <p className="home-small">
-        {rollup.metricUsed.includes("30d") ? "최근 30일" : "최근 7일"}
+        {rollup.metricUsed.includes("30d") ? t("최근 30일") : t("최근 7일")}
       </p>
       {rollup.loading ? (
-        <p role="status">집계 불러오는 중…</p>
+        <p role="status">{t("집계 불러오는 중…")}</p>
       ) : rollup.error ? (
         <p>
-          집계를 불러오지 못했어요.{" "}
+          {t("집계를 불러오지 못했어요.")}{" "}
           <button
             type="button"
             className="home-text-link"
             onClick={rollup.refetch}
           >
-            다시 시도
+            {t("다시 시도")}
           </button>
         </p>
       ) : items.length ? (
@@ -252,7 +253,7 @@ function RankingBoard({ title, rollup }) {
           ))}
         </ol>
       ) : (
-        <p>아직 집계된 반응이 없어요. 첫 번째 반응을 남겨주세요.</p>
+        <p>{t("아직 집계된 반응이 없어요. 첫 번째 반응을 남겨주세요.")}</p>
       )}
     </div>
   );
@@ -286,30 +287,30 @@ function ReaderBoard() {
   }, []);
   return (
     <div className="home-board">
-      <h3>함께 읽는 사람들</h3>
-      <p className="home-small">독자 활동 · XP</p>
+      <h3>{t("함께 읽는 사람들")}</h3>
+      <p className="home-small">{t("독자 활동 · XP")}</p>
       {state.loading ? (
-        <p role="status">불러오는 중…</p>
+        <p role="status">{t("불러오는 중…")}</p>
       ) : state.error ? (
-        <p>독자 활동을 불러오지 못했어요.</p>
+        <p>{t("독자 활동을 불러오지 못했어요.")}</p>
       ) : state.users.length ? (
         <ol>
           {state.users.map((user) => (
             <li key={user.uid}>
-              <span>{user.nickname || "U# 독자"}</span>
+              <span>{user.nickname || t("U# 독자")}</span>
               <span>{Number(user.xp).toLocaleString()} XP</span>
             </li>
           ))}
         </ol>
       ) : (
-        <p>읽고, 공감하며 함께 기록을 쌓아가요.</p>
+        <p>{t("읽고, 공감하며 함께 기록을 쌓아가요.")}</p>
       )}
     </div>
   );
 }
 
 export default function HomePage({ isDarkMode, onToast }) {
-  const { articles, loading, error, retry } = usePublicArticleIndex();
+  const { articles, loading, error, retry } = usePublicArticleIndex({ localize: true });
   const { hash } = useLocation();
   useEffect(() => {
     if (hash !== '#archive' || loading || error) return;
@@ -362,33 +363,33 @@ export default function HomePage({ isDarkMode, onToast }) {
   );
   const links = network.links || {};
   const projects = [
-    { key: "playlist", title: "UP", copy: "전시를 듣는 또 하나의 방식" },
+    { key: "playlist", title: "UP", copy: t("전시를 듣는 또 하나의 방식") },
     {
       key: "podcast",
       title: "Umm..",
-      copy: "창작자의 생각이 목소리로 남는 곳",
+      copy: t("창작자의 생각이 목소리로 남는 곳"),
     },
-    { key: "gallery", title: "Gallery", copy: "언프레임의 전시와 프로그램" },
-    { key: "music", title: "Music", copy: "언프레임의 음악 프로젝트" },
+    { key: "gallery", title: "Gallery", copy: t("언프레임의 전시와 프로그램") },
+    { key: "music", title: "Music", copy: t("언프레임의 음악 프로젝트") },
   ].filter((project) => links[project.key]);
   if (loading)
     return (
       <div className="home-status" role="status">
-        이야기를 불러오고 있어요…
+        {t("이야기를 불러오고 있어요…")}
       </div>
     );
   if (error)
     return (
       <div className="home-status" role="alert">
-        <p>아카이브를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
-        <button type="button" onClick={() => { retry(); onToast?.('아카이브를 다시 불러옵니다.'); }}>다시 시도</button>
+        <p>{t("아카이브를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}</p>
+        <button type="button" onClick={() => { retry(); onToast?.(t('아카이브를 다시 불러옵니다.')); }}>{t("다시 시도")}</button>
       </div>
     );
   if (!articles.length)
     return (
       <div className="home-status">
-        <h1>첫 번째 이야기를 준비하고 있습니다.</h1>
-        <Link to="/about">U# 알아보기</Link>
+        <h1>{t("첫 번째 이야기를 준비하고 있습니다.")}</h1>
+        <Link to="/about">{t("U# 알아보기")}</Link>
       </div>
     );
   return (
@@ -399,17 +400,17 @@ export default function HomePage({ isDarkMode, onToast }) {
       <div className="home-section-nav home-container">
         <span>UNFRAME MAG / ART & CULTURE</span>
         <a href="#archive">
-          전체 아카이브 <ArrowUpRight size={14} />
+          {t("전체 아카이브")}{" "}<ArrowUpRight size={14} />
         </a>
       </div>
       <CoverStage stories={covers} />
       {currentExhibition && <section className="home-edition-spotlight home-container" aria-labelledby="current-edition">
         <div>
-          <p className="home-kicker">전시를 읽는 순서</p>
+          <p className="home-kicker">{t("전시를 읽는 순서")}</p>
           <h2 id="current-edition">{currentExhibition.title}</h2>
-          <p>{currentExhibition.artists.size ? `작가 ${currentExhibition.artists.size}명 · ` : ''}글 {currentExhibition.articles.length}편</p>
+          <p>{currentExhibition.artists.size ? t("작가 {n}명 · ", { n: currentExhibition.artists.size }) : ''}{t("글 {n}편", { n: currentExhibition.articles.length })}</p>
         </div>
-        <Link className="home-text-link" to={exhibitionPath(currentExhibition.slug)}>전시별 목차 읽기 <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link className="home-text-link" to={exhibitionPath(currentExhibition.slug)}>{t("전시별 목차 읽기")}{" "}<ArrowUpRight size={16} aria-hidden="true" /></Link>
       </section>}
       {(picks.length > 0 || reading.length > 0) && <section
         className="home-section home-container"
@@ -418,10 +419,10 @@ export default function HomePage({ isDarkMode, onToast }) {
         <div className="home-section-heading">
           <div>
             <p className="home-kicker">EDITOR’S PICKS</p>
-            <h2 id="home-picks">지금 읽고 싶은 이야기</h2>
+            <h2 id="home-picks">{t("지금 읽고 싶은 이야기")}</h2>
           </div>
           <a className="home-text-link" href="#archive">
-            모든 글 <ArrowUpRight size={16} />
+            {t("모든 글")}{" "}<ArrowUpRight size={16} />
           </a>
         </div>
         <div className="home-editorial-grid">
@@ -431,8 +432,8 @@ export default function HomePage({ isDarkMode, onToast }) {
             ))}
           </div>
           {!!reading.length && <aside className="home-reading">
-            <h3>처음이라면, 이 글부터</h3>
-            <p className="home-small">에디터가 제안하는 읽기 순서</p>
+            <h3>{t("처음이라면, 이 글부터")}</h3>
+            <p className="home-small">{t("에디터가 제안하는 읽기 순서")}</p>
             <ol>
               {reading.map((article, index) => (
                 <li key={article.editionNo}>
@@ -464,23 +465,21 @@ export default function HomePage({ isDarkMode, onToast }) {
         </div>
         <div className="home-letter-copy">
           <p>
-            U#은 전시의 결과만이 아니라, 그 과정에 남는 질문과 감각을
-            기록합니다.
+            {t("U#은 전시의 결과만이 아니라, 그 과정에 남는 질문과 감각을 기록합니다.")}
           </p>
           <p>
-            빠르게 소비되지 않는 문장과 이미지로, 우리의 이야기를 차곡차곡
-            쌓습니다.
+            {t("빠르게 소비되지 않는 문장과 이미지로, 우리의 이야기를 차곡차곡 쌓습니다.")}
           </p>
           <p className="home-small">UNFRAME MAG / Editor</p>
           <Link to="/about" className="home-text-link">
-            U#에 대하여 <ArrowUpRight size={16} />
+            {t("U#에 대하여")}{" "}<ArrowUpRight size={16} />
           </Link>
         </div>
       </section>
       {projects.length > 0 && (
         <section
           className="home-project-strip home-container"
-          aria-label="언프레임 프로젝트"
+          aria-label={t("언프레임 프로젝트")}
         >
           <Headphones size={20} />
           <div>
@@ -493,7 +492,7 @@ export default function HomePage({ isDarkMode, onToast }) {
             rel="noopener noreferrer"
             className="home-text-link"
           >
-            프로젝트 살펴보기 <ArrowUpRight size={16} />
+            {t("프로젝트 살펴보기")}{" "}<ArrowUpRight size={16} />
           </a>
         </section>
       )}
@@ -504,16 +503,16 @@ export default function HomePage({ isDarkMode, onToast }) {
       >
         <aside className="home-archive-aside">
           <p className="home-kicker">ARCHIVE</p>
-          <h2 id="home-archive-title">글 아카이브</h2>
+          <h2 id="home-archive-title">{t("글 아카이브")}</h2>
           {!!exhibitions.length && <label className="home-exhibition-filter">
-            전시
+            {t("전시")}
             <select value={exhibition} onChange={(event) => updateArchive({ exhibition: event.target.value, category: "All" })}>
-              <option value="">전체 전시·프로젝트</option>
+              <option value="">{t("전체 전시·프로젝트")}</option>
               {exhibitions.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
             </select>
           </label>}
-          <div className="home-categories" role="group" aria-label="글 유형">
-            <p className="home-kicker">글 유형</p>
+          <div className="home-categories" role="group" aria-label={t("글 유형")}>
+            <p className="home-kicker">{t("글 유형")}</p>
             {ARCHIVE_CATEGORIES.filter((item) => item.key === 'All' || item.key === category || scope.some((article) => article.category === item.key)).map((item) => (
               <button
                 key={item.key}
@@ -521,7 +520,7 @@ export default function HomePage({ isDarkMode, onToast }) {
                 aria-pressed={category === item.key}
                 onClick={() => setCategory(item.key)}
               >
-                <span>{item.key === "All" ? "모든 글 유형" : item.label}</span>
+                <span>{item.key === "All" ? t("모든 글 유형") : item.label}</span>
                 <span>{item.key === "All" ? scope.length : scope.filter((article) => article.category === item.key).length}</span>
               </button>
             ))}
@@ -530,24 +529,24 @@ export default function HomePage({ isDarkMode, onToast }) {
         <div className="home-archive-results">
           <label className="home-search">
             <Search size={18} />
-            <span className="sr-only">아카이브 검색</span>
+            <span className="sr-only">{t("아카이브 검색")}</span>
             <input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="제목, 전시, 작가, 에디션 번호, 초성"
+              placeholder={t("제목, 전시, 작가, 에디션 번호, 초성")}
             />
           </label>
           <div className="home-archive-toolbar">
-            <p className="home-small" role="status">{filtered.length}개의 이야기</p>
+            <p className="home-small" role="status">{t("{n}개의 이야기", { n: filtered.length })}</p>
             <label className="home-sort">
-              <span className="sr-only">아티클 정렬</span>
+              <span className="sr-only">{t("아티클 정렬")}</span>
               <select value={sort} onChange={(event) => updateArchive({ sort: event.target.value === "latest" ? "" : event.target.value })}>
-                <option value="latest">최신순</option>
-                <option value="recommended">추천순</option>
-                <option value="likes">좋아요순</option>
-                <option value="views">조회수순</option>
-                <option value="oldest">오래된순</option>
+                <option value="latest">{t("최신순")}</option>
+                <option value="recommended">{t("추천순")}</option>
+                <option value="likes">{t("좋아요순")}</option>
+                <option value="views">{t("조회수순")}</option>
+                <option value="oldest">{t("오래된순")}</option>
               </select>
             </label>
           </div>
@@ -559,12 +558,12 @@ export default function HomePage({ isDarkMode, onToast }) {
             </div>
           ) : (
             <div className="home-empty">
-              <p>조건에 맞는 이야기가 아직 없어요.</p>
+              <p>{t("조건에 맞는 이야기가 아직 없어요.")}</p>
               <button
                 type="button"
                 onClick={() => updateArchive({ category: "All", q: "", exhibition: "" })}
               >
-                전체 글 보기
+                {t("전체 글 보기")}
               </button>
             </div>
           )}
@@ -577,28 +576,28 @@ export default function HomePage({ isDarkMode, onToast }) {
         <div className="home-section-heading">
           <div>
             <p className="home-kicker">READERS & STORIES</p>
-            <h2 id="home-boards">함께 만드는 읽기의 기록</h2>
+            <h2 id="home-boards">{t("함께 만드는 읽기의 기록")}</h2>
           </div>
-          <div className="home-period" role="group" aria-label="집계 기간">
+          <div className="home-period" role="group" aria-label={t("집계 기간")}>
             <button
               type="button"
               aria-pressed={period === "weekly"}
               onClick={() => setPeriod("weekly")}
             >
-              주간
+              {t("주간")}
             </button>
             <button
               type="button"
               aria-pressed={period === "monthly"}
               onClick={() => setPeriod("monthly")}
             >
-              월간
+              {t("월간")}
             </button>
           </div>
         </div>
         <div className="home-boards">
-          <RankingBoard title="공감한 이야기" rollup={likes} />
-          <RankingBoard title="많이 읽은 이야기" rollup={views} />
+          <RankingBoard title={t("공감한 이야기")} rollup={likes} />
+          <RankingBoard title={t("많이 읽은 이야기")} rollup={views} />
           <ReaderBoard />
         </div>
       </section>
@@ -608,31 +607,31 @@ export default function HomePage({ isDarkMode, onToast }) {
             <div>
               <p className="home-kicker">UNFRAME LETTER</p>
               <h2>
-                다음 이야기는,
+                {t("다음 이야기는,")}
                 <br />
-                당신의 메일함으로.
+                {t("당신의 메일함으로.")}
               </h2>
-              <p>전시 뒤편의 생각, 프로젝트의 과정, 그리고 조용한 뉴스.</p>
+              <p>{t("전시 뒤편의 생각, 프로젝트의 과정, 그리고 조용한 뉴스.")}</p>
             </div>
             <a
               href={network.newsletterUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
-              뉴스레터 구독하기 <ArrowUpRight size={18} />
+              {t("뉴스레터 구독하기")}{" "}<ArrowUpRight size={18} />
             </a>
           </div>
         </section>
       )}
       <section className="home-closing home-container">
-        <p>전시를 넘어, 오래 남는 이야기.</p>
+        <p>{t("전시를 넘어, 오래 남는 이야기.")}</p>
         <a href="#archive" className="home-text-link">
-          아카이브로 돌아가기 <ArrowUpRight size={16} />
+          {t("아카이브로 돌아가기")}{" "}<ArrowUpRight size={16} />
         </a>
         {projects.length > 1 && (
           <div
             className="home-project-links"
-            aria-label="더 많은 언프레임 프로젝트"
+            aria-label={t("더 많은 언프레임 프로젝트")}
           >
             {projects.slice(1).map((project) => (
               <a
