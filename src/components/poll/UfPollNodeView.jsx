@@ -66,11 +66,11 @@ export default function UfPollNodeView(props) {
       batch.set(pollRef, { counts: { [String(optionId)]: increment(1) } }, { merge: true });
       await batch.commit();
 
-      await trackEventOnce(
+      trackEventOnce(
         "vote",
         `vote_${String(pollKey)}`,
         { pollKey: String(pollKey), optionId: String(optionId) }
-      );
+      ).catch((error) => console.warn("[UfPoll] activity:", error));
     } catch (e) {
       console.error(e);
       setVoteError(t("투표 저장에 실패했어요. (이미 투표했거나 권한/마감 상태)"));
