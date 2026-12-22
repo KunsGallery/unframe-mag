@@ -1,3 +1,11 @@
 /__/auth/* https://uarchive-8e437.firebaseapp.com/__/auth/:splat 200
 /__/firebase/init.json https://uarchive-8e437.firebaseapp.com/__/firebase/init.json 200
-/* /index.html 200
+/about /index.html 200
+/admin /index.html 200
+/article/* /index.html 200
+/edit/* /index.html 200
+/exhibition/* /index.html 200
+/mylibrary /index.html 200
+/translate/* /index.html 200
+/write /index.html 200
+/* /index.html 404
