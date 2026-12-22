@@ -32,6 +32,12 @@ service cloud.firestore {
       return isAdmin() || isEditor();
     }
 
+    // Set once a member starts leaving (src/lib/accountDeletion.js). From then on they can
+    // delete their own records, and nothing new can be stored for them.
+    function leaving(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)/private/deletion);
+    }
+
     function onlyChanges(allowedKeys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
     }
@@ -123,12 +129,13 @@ service cloud.firestore {
           return getAfter(/databases/$(database)/documents/articles/$(docId)).data.get('likes', 0);
         }
         allow read: if signedIn() && request.auth.uid == uid;
-        allow create: if signedIn() && request.auth.uid == uid
+        allow create: if signedIn() && request.auth.uid == uid && !leaving(uid)
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time
           && likesAfter() == likesBefore() + 1;
+        // A leaving member's like goes away; the anonymous total stays.
         allow delete: if signedIn() && request.auth.uid == uid
-          && likesAfter() == likesBefore() - 1;
+          && (leaving(uid) || likesAfter() == likesBefore() - 1);
         allow update: if false;
       }
 
@@ -257,7 +264,7 @@ service cloud.firestore {
     match /comments/{commentId} {
       allow read: if true;
 
-      allow create: if signedIn()
+      allow create: if signedIn() && !leaving(request.auth.uid)
         && request.resource.data.editionNo is string
         && request.resource.data.editionNo.size() > 0
         && request.resource.data.text is string
@@ -318,7 +325,7 @@ service cloud.firestore {
         allow get: if signedIn() && request.auth.uid == uid;
 
         allow create: if signedIn()
-          && request.auth.uid == uid
+          && request.auth.uid == uid && !leaving(uid)
           && !exists(/databases/$(database)/documents/polls/$(pollId)/votes/$(uid))
           && request.resource.data.keys().hasOnly(['optionId', 'uid', 'createdAt'])
           && request.resource.data.get('uid', uid) == uid
@@ -332,7 +339,9 @@ service cloud.firestore {
             || get(/databases/$(database)/documents/polls/$(pollId)).data.get('closed', false) != true
           );
 
-        allow update, delete: if false;
+        allow update: if false;
+        // A leaving member's vote goes away; the anonymous total stays.
+        allow delete: if signedIn() && request.auth.uid == uid && leaving(uid);
       }
     }
 
@@ -398,7 +407,7 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if signedIn()
-        && request.auth.uid == uid
+        && request.auth.uid == uid && !leaving(uid)
         && !request.resource.data.keys().hasAny(['email', 'lastActiveAt', 'lastVisitDate', 'streakCount', 'streakUpdatedAt', 'visitDayCount'])
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0
@@ -443,11 +452,24 @@ service cloud.firestore {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow create, update: if signedIn()
           && request.auth.uid == uid
-          && docId == 'contact'
+          && docId == 'contact' && !leaving(uid)
           && request.resource.data.keys().hasOnly(['email', 'updatedAt'])
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.updatedAt == request.time;
-        allow delete: if isAdmin();
+        allow delete: if isAdmin()
+          || (signedIn() && request.auth.uid == uid && docId != 'deletion' && leaving(uid));
+      }
+
+      // Starts leaving. It cannot be undone, and stays until staff clear it
+      // (scripts/account-deletions.mjs) so that open tabs cannot bring the profile back.
+      match /private/deletion {
+        allow create: if signedIn() && request.auth.uid == uid
+          && !isAdmin() && roleOf(uid) == 'user'
+          && request.resource.data.keys().hasOnly(['startedAt', 'photoURL'])
+          && request.resource.data.startedAt == request.time
+          && (!('photoURL' in request.resource.data)
+            || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2048
+              && request.resource.data.photoURL.matches('^https://res[.]cloudinary[.]com/.*$')));
       }
 
       // Visit days and streaks: private to the reader and admins (read rule above).
@@ -463,27 +485,28 @@ service cloud.firestore {
             && after.visitDayCount is int && after.visitDayCount >= days && after.visitDayCount <= days + 1
             && after.streakCount is int && (after.streakCount == 1 || after.streakCount == streak || after.streakCount == streak + 1);
         }
-        allow create, update: if signedIn() && request.auth.uid == uid && validVisit();
+        allow create, update: if signedIn() && request.auth.uid == uid && !leaving(uid) && validVisit();
       }
 
-      allow delete: if false;
+      allow delete: if signedIn() && request.auth.uid == uid && leaving(uid);
 
       match /xpFlags/{flagId} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
 
         allow create: if signedIn()
-          && request.auth.uid == uid
+          && request.auth.uid == uid && !leaving(uid)
           && request.resource.data.type is string
           && request.resource.data.type.size() > 0;
 
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == uid && leaving(uid);
       }
 
       match /saved/{editionNo} {
         allow read: if signedIn() && request.auth.uid == uid;
 
         allow create: if signedIn()
-          && request.auth.uid == uid
+          && request.auth.uid == uid && !leaving(uid)
           && request.resource.data.editionNo is string
           && request.resource.data.editionNo.size() > 0;
 
@@ -496,7 +519,7 @@ service cloud.firestore {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
 
         allow create, update: if signedIn()
-          && request.auth.uid == uid
+          && request.auth.uid == uid && !leaving(uid)
           && request.resource.data.keys().hasOnly(['views', 'likes', 'comments', 'votes', 'saves', 'shares', 'updatedAt', 'bucket', 'weekend'])
           && (!("views" in request.resource.data) || request.resource.data.views is number)
           && (!("likes" in request.resource.data) || request.resource.data.likes is number)
@@ -505,18 +528,19 @@ service cloud.firestore {
           && (!("saves" in request.resource.data) || request.resource.data.saves is number)
           && (!("shares" in request.resource.data) || request.resource.data.shares is number);
 
-        allow delete: if false;
+        allow delete: if signedIn() && request.auth.uid == uid && leaving(uid);
       }
 
       match /events/{eventId} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
 
         allow create: if signedIn()
-          && request.auth.uid == uid
+          && request.auth.uid == uid && !leaving(uid)
           && request.resource.data.type is string
           && request.resource.data.type.size() > 0;
 
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if signedIn() && request.auth.uid == uid && leaving(uid);
       }
 
       match /stickers/{stickerId} {
@@ -526,25 +550,26 @@ service cloud.firestore {
           isAdmin()
           || (
             signedIn()
-            && request.auth.uid == uid
+            && request.auth.uid == uid && !leaving(uid)
             && !exists(/databases/$(database)/documents/users/$(uid)/stickers/$(stickerId))
             && stickerId in ["first_save", "first_comment", "first_share", "poll_voter"]
           );
 
         allow update: if isAdmin();
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid && leaving(uid));
       }
 
       match /followers/{fanUid} {
         allow read: if true;
-        allow create: if signedIn() && request.auth.uid == fanUid;
-        allow delete: if signedIn() && (request.auth.uid == fanUid || isAdmin());
+        allow create: if signedIn() && request.auth.uid == fanUid && !leaving(fanUid);
+        allow delete: if signedIn() && (request.auth.uid == fanUid || isAdmin()
+          || (request.auth.uid == uid && leaving(uid)));
         allow update: if false;
       }
 
       match /followingEditors/{editorUid} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-        allow create: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid && !leaving(uid);
         allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow update: if false;
       }
@@ -572,7 +597,7 @@ service cloud.firestore {
           isAdmin()
           || (
             signedIn()
-            && request.auth.uid == uid
+            && request.auth.uid == uid && !leaving(uid)
             && !exists(/databases/$(database)/documents/users/$(uid)/achievements/$(achId))
             && (
               achId in ["ach_first_comment", "ach_first_share", "ach_first_visit", "ach_poll_vote"]
@@ -582,7 +607,7 @@ service cloud.firestore {
           );
 
         allow update: if isAdmin();
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid && leaving(uid));
       }
     }
 

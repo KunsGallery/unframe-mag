@@ -24,7 +24,8 @@ export function useAdminUsers({ enabled }) {
         const privateData = new Map();
         for (const d of contacts.docs) {
           const uid = d.ref.parent.parent?.id;
-          if (uid) privateData.set(uid, { ...privateData.get(uid), ...(d.id === "contact" ? { email: d.data().email } : { lastActiveAt: d.data().lastActiveAt }) });
+          const shown = d.id === "contact" ? { email: d.data().email } : d.id === "activity" ? { lastActiveAt: d.data().lastActiveAt } : null;
+          if (uid && shown) privateData.set(uid, { ...privateData.get(uid), ...shown });
         }
         const latest = (u) => Math.max(u.lastActiveAt?.toMillis?.() || 0, u.updatedAt?.toMillis?.() || 0);
         setUsers(

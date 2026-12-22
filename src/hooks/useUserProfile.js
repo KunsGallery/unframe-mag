@@ -7,6 +7,7 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged, getAuth } from "firebase/auth";
 import { db } from "../firebase/config";
+import { deletionRef } from "../lib/accountDeletion.js";
 import { resolveProfileDisplayName, resolveProfilePhotoURL } from "../lib/profileImage";
 
 // 기본 닉네임 생성(구글 displayName 없을 때 대비)
@@ -46,6 +47,8 @@ export function useUserProfile() {
         await runTransaction(db, async (transaction) => {
           const snap = await transaction.get(ref);
           if (snap.exists() || current !== generation) return;
+          // A member who is leaving must not get a new profile.
+          if ((await transaction.get(deletionRef(db, u.uid))).exists()) return;
           const displayName =
             (resolveProfileDisplayName(u) || fallbackNickname(u)).slice(0, 20);
 
