@@ -47,6 +47,7 @@ import {
 import { useTheme } from "./hooks/useTheme";
 import ThemeToggle from "./components/common/ThemeToggle";
 import LanguageToggle from "./components/common/LanguageToggle";
+import LoginDialog from "./components/common/LoginDialog";
 import { t, useLang } from "./i18n/index.js";
 import { reportClientError } from "./lib/runtimeDiagnostics";
 import { syncUserContact } from "./lib/userContact";
@@ -309,6 +310,7 @@ function AppShell() {
   const [authLoading, setAuthLoading] = useState(true);
   const [loginError, setLoginError] = useState("");
   const loginPending = useRef(false);
+  const loginDialog = useRef(null);
   const [toast, setToast] = useState(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const onToast = useCallback((message) => setToast({ message: String(message), at: Date.now() }), []);
@@ -461,6 +463,10 @@ function AppShell() {
 
   const effectiveRole = isAdmin ? "admin" : role === "editor" ? "editor" : "user";
 
+  const openLogin = () => {
+    if (!loginDialog.current?.open) loginDialog.current?.showModal();
+  };
+
   const handleLogin = async () => {
     if (loginPending.current) return;
     loginPending.current = true;
@@ -526,7 +532,7 @@ function AppShell() {
             isDarkMode={isDarkMode}
             user={user}
             role={effectiveRole}
-            onLogin={handleLogin}
+            onLogin={openLogin}
             onLogout={handleLogout}
           />
 
@@ -544,6 +550,8 @@ function AppShell() {
               <a href={window.location.origin + window.location.pathname} target="_blank" rel="noopener noreferrer" className="ml-3 underline">{t("브라우저에서 열기")}</a>
             </div>
           )}
+
+          <LoginDialog ref={loginDialog} onContinue={handleLogin} />
 
           <main className="relative">
             <Suspense fallback={<RouteLoading />}>
@@ -573,14 +581,14 @@ function AppShell() {
                     user={user}
                     authLoading={authLoading}
                     onToast={onToast}
-                    onLogin={handleLogin}
+                    onLogin={openLogin}
                   />
                 }
               />
               <Route path="/exhibition/:slug" element={<ExhibitionEdition />} />
               <Route
                 path="/article/:id"
-                element={<ViewPage isDarkMode={isDarkMode} user={user} onLogin={handleLogin} onToast={onToast} />}
+                element={<ViewPage isDarkMode={isDarkMode} user={user} onLogin={openLogin} onToast={onToast} />}
               />
 
               <Route
