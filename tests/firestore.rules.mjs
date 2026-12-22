@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, getDoc, increment, serverTimestamp, writeBatch } from "firebase/firestore";
+import { USER_COLLECTIONS, deleteAccountData } from "../src/lib/accountDeletion.js";
 import { runPublicationTransaction } from "../src/lib/publicationTransaction.js";
 
 let environment;
@@ -320,4 +321,101 @@ test("English editions stay hidden until published, and only staff write them", 
   await assertSucceeds(setDoc(doc(editor, "translationSummaries", "existing"), { editionNo: "006", title: "Garden" }));
   await assertFails(getDoc(doc(reader, "translationSettings", "glossary")));
   await assertSucceeds(setDoc(doc(editor, "translationSettings", "glossary"), { text: "정보람 = Jeong Boram" }));
+});
+
+const deletionRef = (db, uid) => doc(db, "users", uid, "private", "deletion");
+const asOwner = (work) => environment.withSecurityRulesDisabled((context) => work(context.firestore()));
+
+async function seedMember(uid) {
+  await asOwner(async (db) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, "users", uid), { role: "user", nickname: uid, nicknameChanged: false, xp: 12, photoURL: "https://res.cloudinary.com/demo/image/upload/me.webp" });
+    for (const name of USER_COLLECTIONS) batch.set(doc(db, "users", uid, name, "one"), { type: "seed" });
+    for (let i = 0; i < 230; i += 1) batch.set(doc(db, "users", uid, "events", `e${i}`), { type: "view" });
+    batch.set(doc(db, "users", uid, "private", "contact"), { email: `${uid}@example.com` });
+    batch.set(doc(db, "users", uid, "private", "activity"), { visitDayCount: 3, streakCount: 1 });
+    batch.set(doc(db, "users", uid, "followingEditors", "editor"), { editorUid: "editor" });
+    batch.set(doc(db, "users", "editor", "followers", uid), { fanUid: uid });
+    batch.set(doc(db, "comments", `${uid}-comment`), { authorUid: uid, text: "Hello", editionNo: "006" });
+    batch.set(doc(db, "polls", "leave"), { counts: { a: 2 } });
+    batch.set(doc(db, "polls", "leave", "votes", uid), { optionId: "a", uid });
+    for (let i = 0; i < 45; i += 1) batch.set(doc(db, "articleSummaries", `leave-${i}`), { title: "T" });
+    batch.set(doc(db, "articles", "leave-3"), { ...published, likes: 2 });
+    batch.set(doc(db, "articles", "leave-3", "likes", uid), { createdAt: serverTimestamp() });
+    // A like whose article is gone must not block the deletion.
+    batch.set(doc(db, "articles", "leave-4", "likes", uid), { createdAt: serverTimestamp() });
+    await batch.commit();
+  });
+}
+
+async function recordsOf(uid) {
+  const left = [];
+  await asOwner(async (db) => {
+    const single = [["users", uid], ["comments", `${uid}-comment`], ["polls", "leave", "votes", uid], ["articles", "leave-3", "likes", uid],
+      ["articles", "leave-4", "likes", uid], ["users", "editor", "followers", uid]];
+    for (const path of single) if ((await getDoc(doc(db, ...path))).exists()) left.push(path.join("/"));
+    for (const name of [...USER_COLLECTIONS, "followingEditors", "private"]) {
+      for (const d of (await getDocs(collection(db, "users", uid, name))).docs) left.push(d.ref.path);
+    }
+  });
+  return left;
+}
+
+test("a member who leaves removes every record of their own and nobody else's", async () => {
+  await seedMember("leaver");
+  await seedMember("stayer");
+  const before = await recordsOf("stayer");
+  assert.equal(before.length, 6 + 230 + USER_COLLECTIONS.length + 1 + 2);
+  const db = user("leaver");
+  await deleteAccountData(db, "leaver");
+  assert.deepEqual(await recordsOf("leaver"), ["users/leaver/private/deletion"]);
+  assert.deepEqual(await recordsOf("stayer"), before);
+  await asOwner(async (admin) => {
+    assert.equal((await getDoc(deletionRef(admin, "leaver"))).data().photoURL, "https://res.cloudinary.com/demo/image/upload/me.webp");
+    assert.deepEqual((await getDoc(doc(admin, "polls", "leave"))).data().counts, { a: 2 });
+    assert.equal((await getDoc(doc(admin, "articles", "leave-3"))).data().likes, 2);
+  });
+  // Running it again, for example after the login could not be deleted, is harmless.
+  await deleteAccountData(db, "leaver");
+});
+
+test("a leaving account cannot be recreated or gain new records from another tab", async () => {
+  const db = user("leaver");
+  const at = serverTimestamp();
+  await assertFails(setDoc(doc(db, "users", "leaver"), { nickname: "Back", nicknameChanged: false, role: "user" }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "events", "late"), { type: "view" }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "daily", "20261222"), { views: 1 }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "saved", "006"), { editionNo: "006" }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "xpFlags", "x"), { type: "view" }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "stickers", "first_save"), { at }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "achievements", "ach_first_visit"), { at }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "private", "contact"), { email: "leaver@example.com", updatedAt: at }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "private", "activity"), { lastVisitDate: "20261222", visitDayCount: 1, streakCount: 1 }));
+  await assertFails(setDoc(doc(db, "users", "leaver", "followingEditors", "editor"), { editorUid: "editor" }));
+  await assertFails(setDoc(doc(db, "users", "editor", "followers", "leaver"), { fanUid: "leaver" }));
+  await assertFails(setDoc(doc(db, "comments", "late"), { editionNo: "006", text: "x", nickname: "L", author: "L", authorUid: "leaver", createdAt: at }));
+  const like = writeBatch(db);
+  like.set(doc(db, "articles", "leave-3", "likes", "leaver"), { createdAt: at });
+  like.update(doc(db, "articles", "leave-3"), { likes: increment(1) });
+  await assertFails(like.commit());
+  const vote = writeBatch(db);
+  vote.set(doc(db, "polls", "leave", "votes", "leaver"), { optionId: "a", uid: "leaver", createdAt: at });
+  vote.set(doc(db, "polls", "leave"), { counts: { a: increment(1) } }, { merge: true });
+  await assertFails(vote.commit());
+  await assertFails(deleteDoc(deletionRef(db, "leaver")));
+});
+
+test("records can be deleted only after leaving starts, by their owner, and never by staff accounts", async () => {
+  const db = user("stayer");
+  for (const path of [["users", "stayer"], ["users", "stayer", "events", "e1"], ["users", "stayer", "xpFlags", "one"], ["users", "stayer", "stickers", "one"],
+    ["users", "stayer", "private", "contact"], ["polls", "leave", "votes", "stayer"], ["articles", "leave-3", "likes", "stayer"]]) {
+    await assertFails(deleteDoc(doc(db, ...path)));
+  }
+  await assertFails(setDoc(deletionRef(user("leaver"), "stayer"), { startedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(user("leaver"), "users", "stayer")));
+  await assertFails(setDoc(deletionRef(db, "stayer"), { startedAt: serverTimestamp(), photoURL: "https://evil.example/x" }));
+  await assertFails(setDoc(deletionRef(user("editor"), "editor"), { startedAt: serverTimestamp() }));
+  await assertFails(setDoc(deletionRef(user("admin", "gallerykuns@gmail.com"), "admin"), { startedAt: serverTimestamp() }));
+  await assertFails(getDoc(deletionRef(db, "leaver")));
+  await assertSucceeds(getDoc(deletionRef(user("admin", "gallerykuns@gmail.com"), "leaver")));
 });

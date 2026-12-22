@@ -30,6 +30,7 @@ import CollectedSignals from "../components/my/CollectedSignals";
 import EditorDashboardSection from "../components/my/EditorDashboardSection";
 import SavedArticlesSection from "../components/my/SavedArticlesSection";
 import FollowingEditorsSection from "../components/my/FollowingEditorsSection";
+import AccountSection from "../components/my/AccountSection";
 import NicknameIntroModal from "../components/my/NicknameIntroModal";
 import { t } from "../i18n/index.js";
 
@@ -304,6 +305,10 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
               </SectionShell>
             </div>
           </section>
+
+          <div className="mt-6">
+            <AccountSection user={user} role={role} toast={toast} isDarkMode={isDarkMode} />
+          </div>
         </div>
       </div>
 

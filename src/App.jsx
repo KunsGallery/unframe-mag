@@ -51,6 +51,7 @@ import { useNetworkConfig } from "./hooks/useNetworkConfig";
 import { getSiteLinks } from "./lib/siteLinks";
 import { reportClientError } from "./lib/runtimeDiagnostics";
 import { syncUserContact } from "./lib/userContact";
+import { deletionStarted } from "./lib/accountDeletion.js";
 
 function safeNicknameFromDisplayName(displayName) {
   const base = String(displayName || "User")
@@ -372,6 +373,13 @@ function AppShell() {
         const emailIsAdmin = isAdminEmail(email);
 
         if (!snap.exists()) {
+          // The profile of a member who is leaving is gone on purpose; My page finishes the rest.
+          if (await deletionStarted(db, user.uid)) {
+            if (!active) return;
+            setRole("user");
+            setRoleLoading(false);
+            return;
+          }
           const nickname = safeNicknameFromDisplayName(user.displayName);
           const initialRole = "user";
 

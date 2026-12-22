@@ -216,3 +216,17 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
    그 전까지는 투표와 경험치·방문 기록 저장이 실패합니다. 글 읽기, 댓글, 좋아요, 저장은 영향이 없습니다.
 2. `FIREBASE_CLI_AUTH_MODULE=<firebase-tools>/lib/auth.js node scripts/private-reader-data.mjs`로 옮길 기록 수를 확인합니다.
 3. 같은 명령 끝에 `apply`를 붙여, 공개 프로필에 남은 방문 기록을 비공개 칸으로 옮기고 지웁니다.
+
+## 회원 탈퇴 (2026-12)
+
+- 독자는 내 서재 맨 아래 `회원 탈퇴`에서 직접 탈퇴합니다. Google로 본인을 다시 확인한 뒤 댓글, 좋아요, 투표, 팔로우, 저장한 글,
+  활동·방문 기록, 이메일, 프로필, 로그인 계정 순서로 지웁니다. 중간에 끊기면 같은 자리의 `탈퇴 마치기`로 이어서 지웁니다.
+- 좋아요·저장·투표의 합계는 줄지 않습니다. 누구의 것인지 알 수 있는 기록만 지웁니다.
+- 에디터와 관리자는 발행한 글과 연결되어 있어 버튼이 나오지 않습니다. 관리자가 역할을 `user`로 바꾼 뒤 본인이 탈퇴합니다.
+  관리자 이메일 목록에 있는 계정은 목록에서 먼저 빼야 합니다(`src/constants/admin.js`, `firestore.rules`).
+- UP은 별도의 Firebase(`unframe-playlist`)를 쓰므로 UP 계정은 그대로 남습니다.
+- 탈퇴하면 `users/{uid}/private/deletion`에 시작 시각과, 직접 올린 프로필 사진이 있으면 그 주소만 남습니다.
+  열려 있던 다른 탭이 기록을 다시 만드는 것을 막고, 담당자가 사진을 지울 수 있게 하기 위해서입니다.
+- **담당자가 할 일:** `FIREBASE_CLI_AUTH_MODULE=<firebase-tools>/lib/auth.js node scripts/account-deletions.mjs`로 지울 사진 주소를 확인하고
+  Cloudinary에서 파일을 지웁니다. 하루가 지난 뒤 `clear photos-removed`를 붙여 실행하면 남은 표시까지 지웁니다.
+- 새 규칙은 이전 사이트와도 맞으므로 사이트 배포 전후 언제든 올릴 수 있습니다. 규칙을 올리기 전에는 탈퇴를 시작할 수 없고, 지워지는 기록도 없습니다.
