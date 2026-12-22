@@ -70,6 +70,8 @@ import { useSavedArticles } from "../hooks/useSavedArticles";
 import ArticleHero from "../components/view/ArticleHero";
 import RelatedArticles, { ParentArticleLink } from "../components/view/RelatedArticles";
 import { useArticleRelations } from "../hooks/useArticleRelations";
+import NotFound from "../components/NotFound";
+import ReaderActions from "../components/view/ReaderActions";
 import SideUtils from "../components/view/SideUtils";
 import ArticleBody from "../components/view/ArticleBody";
 import CommentSection from "../components/view/CommentSection";
@@ -178,7 +180,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     },
   });
 
-  const { loading, article } = useArticleByEditionNo({
+  const { loading, article, failed, retry } = useArticleByEditionNo({
     db,
     editionNo: id,
     editor,
@@ -538,19 +540,17 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
     );
   }
 
-  if (!article) {
-    return (
-      <div className="h-screen flex items-center justify-center font-black italic text-[var(--uf-muted)] uppercase">
-        404 Not Found
-      </div>
-    );
-  }
+  if (!article) return <NotFound article onRetry={failed ? retry : undefined} />;
+
+  const actions = {
+    liked, saved, likeCount, onToggleLike, onToggleSave, onShare: () => openShare(),
+  };
 
   return (
     <div className="uf-page min-h-screen bg-[var(--uf-bg)] text-[var(--uf-text)] transition-colors duration-500">
 
 
-      <div className="fixed top-[80px] left-0 w-full h-[3px] bg-zinc-200/70 dark:bg-zinc-800/80 z-90 backdrop-blur-sm">
+      <div className="fixed top-[72px] left-0 w-full h-[3px] bg-zinc-200/70 dark:bg-zinc-800/80 z-90 backdrop-blur-sm">
         <div
           className="h-full bg-[#004aad] transition-all duration-150 shadow-[0_0_10px_#004aad]"
           style={{ width: `${clamp01(progress) * 100}%` }}
@@ -573,7 +573,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         readMinutes={readMinutes}
         readEmoji={readEmoji}
         onOpenImage={setLightbox}
-        onShare={() => openShare()}
+        actions={<ReaderActions {...actions} className="mt-8" />}
       />
 
       {canEditArticle && (
@@ -600,6 +600,7 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
         {linkedExhibition && <p className="uf-reader-edition"><Link to={exhibitionPath(linkedExhibition.slug)}>{t("전시별 목차 ·")}{" "}{linkedExhibition.title} ↗</Link></p>}
         <ParentArticleLink parent={relations.parent} />
         <ArticleBody ref={bodyRef} article={article} editor={editor} onShareQuote={openShare} />
+        <ReaderActions {...actions} className="mt-14" />
 
         <RelatedArticles parent={relations.parent} items={relations.items} relatedCards={article.relatedCards} />
 

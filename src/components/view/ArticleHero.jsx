@@ -1,5 +1,4 @@
 import React from "react";
-import { Share2 } from "lucide-react";
 import { getCoverImageUrl, getImageSrcSet } from "../../lib/imageUrl";
 import { headingStyleProps } from "../../lib/headingStyle";
 import { t } from "../../i18n/index.js";
@@ -10,7 +9,7 @@ export default function ArticleHero({
   readMinutes = 1,
   readEmoji = "☕️",
   onOpenImage,
-  onShare,
+  actions,
 }) {
   const heroSrc = getCoverImageUrl(article, {
     width: 2400,
@@ -73,13 +72,7 @@ export default function ArticleHero({
           </span>
         </div>
 
-        {/* The side rail (with its share button) only exists on xl screens. */}
-        {onShare ? (
-          <button type="button" onClick={onShare}
-            className="xl:hidden mt-8 inline-flex items-center gap-2 min-h-11 px-5 rounded-full border border-zinc-300 dark:border-zinc-700 text-xs font-bold tracking-widest text-zinc-600 dark:text-zinc-300 hover:text-[#004aad] hover:border-[#004aad]">
-            <Share2 size={15} aria-hidden="true" />{" "}{t("공유하기")}
-          </button>
-        ) : null}
+        {actions}
       </div>
     </header>
   );

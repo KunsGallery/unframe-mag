@@ -634,6 +634,9 @@
     overflow-x: auto;
     padding-block: 4px;
   }
+  .home-categories .home-kicker {
+    display: none;
+  }
   .home-categories button {
     flex-shrink: 0;
     width: auto;

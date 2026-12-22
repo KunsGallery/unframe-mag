@@ -102,7 +102,7 @@ export default function StreamingText({
             opacity,
             color,
             filter: "blur(0.35px) saturate(0.95)",
-            mixBlendMode: "multiply",
+            mixBlendMode: "var(--uf-stream-blend, multiply)",
             textShadow: `0 0 18px rgba(0, 74, 173, 0.08)`,
           }}
         >
