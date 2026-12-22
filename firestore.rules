@@ -329,7 +329,7 @@ service cloud.firestore {
             == countsBefore().get(request.resource.data.optionId, 0) + 1
           && (
             !exists(/databases/$(database)/documents/polls/$(pollId))
-            || get(/databases/$(database)/documents/polls/$(pollId)).data.closed != true
+            || get(/databases/$(database)/documents/polls/$(pollId)).data.get('closed', false) != true
           );
 
         allow update, delete: if false;
