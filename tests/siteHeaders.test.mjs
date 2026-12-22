@@ -20,3 +20,14 @@ test('third-party stylesheets are pinned to a version', async () => {
     if (href.startsWith('https://cdn.jsdelivr.net/')) assert.match(href, /@v?\d+\.\d+\.\d+\//, href);
   }
 });
+
+test('every app route is served with 200 and any other address with 404', async () => {
+  const [app, redirects] = await Promise.all([read('../src/App.jsx'), read('../public/_redirects')]);
+  const rules = redirects.split('\n').filter((line) => line.includes('/index.html')).map((line) => line.trim().split(/\s+/));
+  assert.deepEqual(rules.at(-1), ['/*', '/index.html', '404']);
+  const served = rules.slice(0, -1);
+  assert.ok(served.every(([, target, status]) => target === '/index.html' && status === '200'));
+  // "/" is index.html itself.
+  const routes = [...app.matchAll(/path="(\/[^"]+)"/g)].map(([, path]) => path.replace(/:\w+/, '*'));
+  assert.deepEqual(served.map(([path]) => path).sort(), [...new Set(routes)].sort());
+});

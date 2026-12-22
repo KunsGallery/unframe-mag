@@ -13,7 +13,7 @@ export function ParentArticleLink({ parent }) {
   return (
     <Link
       to={articlePath(parent)}
-      className="mb-8 flex items-center justify-between gap-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 px-5 py-4 hover:border-[#004aad] transition-colors"
+      className="uf-parent-link mb-8 flex items-center justify-between gap-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 px-5 py-4 hover:border-[#004aad] transition-colors"
     >
       <span className="min-w-0">
         <span className="block text-[11px] font-black uppercase tracking-[0.25em] text-[#004aad] dark:text-[#7fb1ff]">

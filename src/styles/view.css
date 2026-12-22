@@ -6,14 +6,19 @@
   color: inherit;
 }
 
-/* Reading column: about 42 Korean characters a line. Images, galleries and columns stay wide. */
-.ProseMirror.uf-view > :is(p, h1, h2, h3, h4, blockquote, pre, .uf-callout) {
-  max-width: 760px;
+/* Reading column: the same width as the editor's writing surface, so an article
+   breaks where its editor saw it break. Everything that carries text shares these
+   edges; galleries, sliders and wide images reach beyond them. */
+.uf-page { --uf-measure: 824px; }
+.uf-page .uf-reader-notice,
+.uf-page .uf-reader-edition,
+.uf-page .uf-parent-link,
+.ProseMirror.uf-view > :is(p, h1, h2, h3, h4, blockquote, ul, ol, pre, .uf-callout, .uf-columns, .node-ufPlaylist, .node-ufPodcast, .node-ufPoll),
+.ProseMirror.uf-view > .uf-img.is-normal {
+  max-width: var(--uf-measure);
   margin-inline: auto;
 }
 .ProseMirror.uf-view > :is(ul, ol) {
-  max-width: 760px;
-  margin-inline: auto;
   padding-left: 2.35em;
 }
 
