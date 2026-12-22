@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db, auth } from "../firebase/config";
 import { XP_RULES } from "../data/xpRules";
+import { activityRef, nextVisit } from "./visitActivity.js";
 import { calcTierFromXP, calcLevelFromXP } from "./tierUtils";
 
 function yyyymmddLocal(date = new Date()) {
@@ -35,38 +36,6 @@ function timeBucketLocal(date = new Date()) {
 function isWeekendLocal(date = new Date()) {
   const d = date.getDay();
   return d === 0 || d === 6;
-}
-
-export async function ensureUserProfileIfMissing(user) {
-  if (!user) return;
-
-  const ref = doc(db, "users", user.uid);
-
-  await setDoc(
-    ref,
-    {
-      uid: user.uid,
-      photoURL: user.photoURL || null,
-      displayName: user.displayName || "U# User",
-      name: user.displayName || "U# User",
-      nickname: user.displayName || "U# User",
-      nicknameChanged: false,
-      role: "user",
-      xp: 0,
-      level: 1,
-      tier: "BRONZE",
-      tierLabel: "BRONZE",
-      tierColor: "#8b8b8b",
-      streakCount: 0,
-      lastVisitDate: null,
-      visitDayCount: 0,
-      commentCount: 0,
-      shareCount: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
 }
 
 export async function trackEvent(type, meta = {}, opts = {}) {
@@ -120,29 +89,19 @@ export async function trackEvent(type, meta = {}, opts = {}) {
   const userRef = doc(db, "users", user.uid);
 
   await runTransaction(db, async (tx) => {
-    const userSnap = await tx.get(userRef);
+    const visitRef = activityRef(db, user.uid);
+    const [userSnap, visitSnap] = [await tx.get(userRef), await tx.get(visitRef)];
     const data = userSnap.exists() ? userSnap.data() : {};
 
     const prevXP = Number(data?.xp || 0);
     const nextXP = prevXP + xpAdd;
 
-    const prevVisit = data?.lastVisitDate || null;
-    let nextStreak = Number(data?.streakCount || 0);
-    let nextVisitDayCount = Number(data?.visitDayCount || 0);
+    // Until its private record exists, a profile may still hold its older counts.
+    const visit = nextVisit(visitSnap.exists() ? visitSnap.data() : data, { dayId, yesterday });
+    const { isNewDay: isNewVisitDay, visitDayCount: nextVisitDayCount } = visit;
     let nextCommentCount = Number(data?.commentCount || 0);
     let nextShareCount = Number(data?.shareCount || 0);
 
-    const isNewVisitDay = prevVisit !== dayId;
-
-    if (prevVisit === dayId) {
-      // same day
-    } else if (prevVisit === yesterday) {
-      nextStreak += 1;
-    } else {
-      nextStreak = 1;
-    }
-
-    if (isNewVisitDay) nextVisitDayCount += 1;
     if (type === "comment" && shouldProgressCount) nextCommentCount += 1;
     if (type === "share" && shouldProgressCount) nextShareCount += 1;
 
@@ -202,25 +161,30 @@ export async function trackEvent(type, meta = {}, opts = {}) {
     }
 
     // ---- now write ----
-    tx.set(
-      userRef,
-      {
-        xp: nextXP,
-        level,
-        tier: tier.key,
-        tierLabel: tier.label,
-        tierColor: tier.color,
-        lastActiveAt: serverTimestamp(),
-        lastVisitDate: dayId,
-        streakCount: nextStreak,
-        streakUpdatedAt: serverTimestamp(),
-        visitDayCount: nextVisitDayCount,
-        commentCount: nextCommentCount,
-        shareCount: nextShareCount,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+    tx.set(visitRef, {
+      lastVisitDate: dayId,
+      streakCount: visit.streakCount,
+      visitDayCount: visit.visitDayCount,
+      lastActiveAt: serverTimestamp(),
+      streakUpdatedAt: serverTimestamp(),
+    });
+
+    // The profile is public: write it only when a public number moves, and never the time.
+    if (xpAdd || (shouldProgressCount && (type === "comment" || type === "share"))) {
+      tx.set(
+        userRef,
+        {
+          xp: nextXP,
+          level,
+          tier: tier.key,
+          tierLabel: tier.label,
+          tierColor: tier.color,
+          commentCount: nextCommentCount,
+          shareCount: nextShareCount,
+        },
+        { merge: true }
+      );
+    }
 
     if (isNewVisitDay) {
       if (!checked.ach_first_visit?.exists()) {

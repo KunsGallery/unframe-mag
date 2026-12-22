@@ -201,3 +201,18 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
 - 기록이 7일(30일)만큼 쌓이기 전에는 "12.22부터 집계"처럼 시작일을 함께 보여 줍니다. 기간이 차면 사라집니다.
 - 예약 함수는 운영 배포에서만 자동 실행됩니다. 확인: Netlify의 Functions → `popularity-snapshot` 로그. 배포 직후 바로 기록하려면 같은 화면에서 **Run now**를 누릅니다.
 - 비밀키·Firestore 규칙 변경은 필요 없습니다. 글 문서의 `views7d` 등 옛 필드와 `ops/rollup`은 더 이상 쓰지 않습니다.
+
+## 투표와 방문 기록 비공개 (2026-12)
+
+- 투표는 본인만 자기 기록(`polls/{id}/votes/{uid}`)을 읽습니다. 독자에게는 `polls/{id}.counts`의 항목별 합계만 보입니다.
+  합계는 새 투표 한 건과 함께만 1씩 늘어납니다.
+- 방문 날짜, 방문 일수, 연속 방문은 `users/{uid}/private/activity`에 저장하며 본인과 관리자만 읽습니다.
+  활동할 때 공개 프로필의 `updatedAt`도 더 이상 바꾸지 않습니다.
+- 공개 프로필 문서에는 Firestore가 자동으로 붙이는 수정 시각이 남습니다. 경험치가 오른 마지막 시각을 짐작할 수 있습니다.
+
+배포 순서:
+
+1. Netlify 배포가 끝나면 바로 `firebase deploy --only firestore:rules --project uarchive-8e437`을 실행합니다.
+   그 전까지는 투표와 경험치·방문 기록 저장이 실패합니다. 글 읽기, 댓글, 좋아요, 저장은 영향이 없습니다.
+2. `FIREBASE_CLI_AUTH_MODULE=<firebase-tools>/lib/auth.js node scripts/private-reader-data.mjs`로 옮길 기록 수를 확인합니다.
+3. 같은 명령 끝에 `apply`를 붙여, 공개 프로필에 남은 방문 기록을 비공개 칸으로 옮기고 지웁니다.

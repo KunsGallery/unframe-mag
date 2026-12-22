@@ -10,6 +10,7 @@ import { useSavedArticles } from "../hooks/useSavedArticles";
 import { useMyAchievements } from "../hooks/useMyAchievements";
 import { useMyStickers } from "../hooks/useMyStickers";
 import { useMyDailyStats } from "../hooks/useMyDailyStats";
+import { useMyStreak } from "../hooks/useMyStreak";
 import { useNicknameEditor } from "../hooks/useNicknameEditor";
 import { useFollowingEditors } from "../hooks/useFollowingEditors";
 import { useEditorDashboardStats } from "../hooks/useEditorDashboardStats";
@@ -120,7 +121,7 @@ export default function MyPage({ isDarkMode, onToast, onLogin }) {
   // 숫자 안전 처리
   const xp = Number(profile?.xp || 0);
   const level = Number(profile?.level || 1);
-  const streak = Number(profile?.streakCount || 0);
+  const streak = useMyStreak(user?.uid, profile);
 
   const dailyCounts = {
     views: Number(daily?.views || 0),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../firebase/config";
 
 const EMPTY_OPTION_IDS = [];
@@ -30,21 +30,13 @@ export function usePollResults(pollKey, optionIds = EMPTY_OPTION_IDS) {
   useEffect(() => {
     if (!key) return;
 
-    const ref = collection(db, "polls", key, "votes");
+    const ref = doc(db, "polls", key);
 
     const unsub = onSnapshot(
       ref,
       (snap) => {
-        const next = { ...base };
-        let t = 0;
-        snap.forEach((d) => {
-          const v = d.data();
-          const opt = v?.optionId;
-          if (opt) {
-            next[opt] = (next[opt] || 0) + 1;
-            t += 1;
-          }
-        });
+        const next = { ...base, ...snap.data()?.counts };
+        const t = Object.values(next).reduce((sum, count) => sum + count, 0);
         setState({ key, optionKey, counts: next, total: t, loading: false });
       },
       (e) => {
