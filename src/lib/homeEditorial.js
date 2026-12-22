@@ -77,9 +77,11 @@ export function sortHomeArchive(articles, sort = "latest", editorPicks = []) {
   });
 }
 
-export function positiveRankingItems(items, metric) {
-  return items.filter(
-    (article) =>
-      Number.isFinite(Number(article[metric])) && Number(article[metric]) > 0,
-  );
+// Rankings carry only edition numbers; titles come from the loaded (localized) archive.
+export function popularItems(board, articles, top = 5) {
+  const byId = new Map(articles.map((article) => [String(article.editionNo), article]));
+  return (board || []).flatMap(({ editionNo, count }) => {
+    const article = byId.get(String(editionNo));
+    return article ? [{ ...article, count }] : [];
+  }).slice(0, top);
 }

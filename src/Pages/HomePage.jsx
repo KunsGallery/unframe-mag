@@ -20,7 +20,7 @@ import { db } from "../firebase/config";
 
 import { useHomeConfig } from "../hooks/useHomeConfig";
 import { useNetworkConfig } from "../hooks/useNetworkConfig";
-import { usePopularRollup } from "../hooks/usePopularRollup";
+import { usePopularRankings } from "../hooks/usePopularRankings";
 import { ARCHIVE_CATEGORIES } from "../constants/categories";
 import usePublicArticleIndex from "../hooks/usePublicArticleIndex";
 import { exhibitionOf, exhibitionPath, groupExhibitions } from "../lib/exhibitionEditions";
@@ -28,7 +28,7 @@ import { getCoverImageUrl, getImageSrcSet } from "../lib/imageUrl";
 import {
   buildHomeSelection,
   filterHomeArchive,
-  positiveRankingItems,
+  popularItems,
   sortHomeArchive,
 } from "../lib/homeEditorial";
 import "../styles/home-editorial.css";
@@ -222,23 +222,28 @@ function CoverStage({ stories }) {
   );
 }
 
-function RankingBoard({ title, rollup }) {
-  const items = positiveRankingItems(rollup.items, rollup.metricUsed);
+// "2026-12-22" -> "12.22"
+const shortDay = (day) => day.slice(5).split("-").map(Number).join(".");
+
+function RankingBoard({ title, metric, period, rankings, articles }) {
+  const board = rankings.data?.[period];
+  const items = popularItems(board?.[metric], articles);
   return (
     <div className="home-board">
       <h3>{title}</h3>
       <p className="home-small">
-        {rollup.metricUsed.includes("30d") ? t("최근 30일") : t("최근 7일")}
+        {period === "monthly" ? t("최근 30일") : t("최근 7일")}
+        {board?.since ? ` · ${t("{day}부터 집계", { day: shortDay(board.since) })}` : ""}
       </p>
-      {rollup.loading ? (
+      {rankings.loading ? (
         <p role="status">{t("집계 불러오는 중…")}</p>
-      ) : rollup.error ? (
+      ) : rankings.error ? (
         <p>
           {t("집계를 불러오지 못했어요.")}{" "}
           <button
             type="button"
             className="home-text-link"
-            onClick={rollup.refetch}
+            onClick={rankings.retry}
           >
             {t("다시 시도")}
           </button>
@@ -246,9 +251,9 @@ function RankingBoard({ title, rollup }) {
       ) : items.length ? (
         <ol>
           {items.map((article) => (
-            <li key={article.docId || article.editionNo}>
+            <li key={article.editionNo}>
               <Link to={articlePath(article)}>{article.title}</Link>
-              <span>{Number(article[rollup.metricUsed]).toLocaleString()}</span>
+              <span>{article.count.toLocaleString()}</span>
             </li>
           ))}
         </ol>
@@ -351,8 +356,7 @@ export default function HomePage({ isDarkMode, onToast }) {
   const [period, setPeriod] = useState("weekly");
   const { config } = useHomeConfig();
   const { config: network } = useNetworkConfig();
-  const likes = usePopularRollup({ mode: period, sortBy: "likes", top: 5 });
-  const views = usePopularRollup({ mode: period, sortBy: "views", top: 5 });
+  const rankings = usePopularRankings();
   const { covers, picks, reading } = useMemo(
     () => buildHomeSelection(articles, config),
     [articles, config],
@@ -596,8 +600,8 @@ export default function HomePage({ isDarkMode, onToast }) {
           </div>
         </div>
         <div className="home-boards">
-          <RankingBoard title={t("공감한 이야기")} rollup={likes} />
-          <RankingBoard title={t("많이 읽은 이야기")} rollup={views} />
+          <RankingBoard title={t("공감한 이야기")} metric="likes" period={period} rankings={rankings} articles={articles} />
+          <RankingBoard title={t("많이 읽은 이야기")} metric="views" period={period} rankings={rankings} articles={articles} />
           <ReaderBoard />
         </div>
       </section>

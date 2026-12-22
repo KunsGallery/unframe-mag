@@ -193,3 +193,11 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
 - 일괄 번역: 관리자 화면 `영문판 없는 글 모두 번역`은 영문판이 없는 발행 글을 하나씩 번역해 **초안**으로 저장해요. 각 글을 검토하고 공개해 주세요.
 - 비용·한도: Sonnet 5.5 기준 짧은 글 약 50–80원, 긴 글 약 150–250원. 번역 호출은 캐러셀과 따로 하루 200번까지(`TRANSLATE_AI_DAILY_LIMIT`로 바꿀 수 있어요). 모델은 `TRANSLATE_AI_MODEL`, 없으면 캐러셀과 같은 모델을 써요. API 키는 캐러셀과 같은 `ANTHROPIC_API_KEY`예요.
 - Firestore 규칙에 `translations`, `translationSummaries`, `translationSettings`, `translationAiUsage`가 추가됐어요. 배포 후 `firebase deploy --only firestore:rules`를 한 번 실행해 주세요. 규칙을 올리기 전에는 영문판 저장이 거부돼요.
+
+## 주간·월간 인기 순위 (2026-12)
+
+- 글에는 누적 조회·좋아요 수만 있습니다. 예약 함수 `popularity-snapshot`이 하루 한 번(한국 시간 0시 5분 무렵) 모든 글의 누적 수를 Netlify Blobs의 `popularity` 저장소에 `days/날짜`로 기록합니다. 3시간마다 실행되지만 그날 기록이 있으면 아무것도 하지 않으므로, 한 번 실패해도 같은 날 다시 시도합니다.
+- 홈은 `/api/popular`에서 "지금 누적 수 − 7일(30일) 전 기록"을 받습니다. 응답은 5분간 캐시됩니다. 기간 안에 발행된 글은 발행 뒤의 수를 모두 셉니다.
+- 기록이 7일(30일)만큼 쌓이기 전에는 "12.22부터 집계"처럼 시작일을 함께 보여 줍니다. 기간이 차면 사라집니다.
+- 예약 함수는 운영 배포에서만 자동 실행됩니다. 확인: Netlify의 Functions → `popularity-snapshot` 로그. 배포 직후 바로 기록하려면 같은 화면에서 **Run now**를 누릅니다.
+- 비밀키·Firestore 규칙 변경은 필요 없습니다. 글 문서의 `views7d` 등 옛 필드와 `ops/rollup`은 더 이상 쓰지 않습니다.

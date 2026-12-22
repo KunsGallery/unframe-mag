@@ -248,6 +248,7 @@ export const EN = {
   "다음 대표 기사": "Next featured article",
   "최근 30일": "Last 30 days",
   "최근 7일": "Last 7 days",
+  "{day}부터 집계": "counted from {day}",
   "집계 불러오는 중…": "Loading rankings…",
   "집계를 불러오지 못했어요.": "We couldn't load the rankings.",
   "아직 집계된 반응이 없어요. 첫 번째 반응을 남겨주세요.": "No responses counted yet. Be the first to respond.",
