@@ -28,6 +28,7 @@ import { isAdminEmail } from "./constants/admin";
 // Pages
 const HomePage = lazy(() => import("./Pages/HomePage"));
 const ExhibitionEdition = lazy(() => import("./Pages/ExhibitionEdition"));
+import NotFound from "./components/NotFound";
 const AboutPage = lazy(() => import("./Pages/AboutPage"));
 const EditorPage = lazy(() => import("./Pages/EditorPage"));
 const MyPage = lazy(() => import("./Pages/MyPage"));
@@ -303,21 +304,6 @@ const RequireRole = ({ user, role, allow = [], loading = false, children }) => {
 const RouteLoading = ({ label = "Loading U#..." }) => (
   <div className="min-h-[70vh] flex items-center justify-center px-6 text-center text-[var(--uf-muted)] font-black italic tracking-widest uppercase">
     {label}
-  </div>
-);
-
-const NotFound = () => (
-  <div className="py-40 px-6 text-center">
-    <h1 className="text-4xl font-black italic tracking-tighter mb-4">404</h1>
-    <p className="text-[var(--uf-muted)] italic">Page not found.</p>
-    <div className="mt-10">
-      <Link
-        to="/"
-        className="text-[#004aad] font-black italic underline underline-offset-8"
-      >
-        Go Home
-      </Link>
-    </div>
   </div>
 );
 

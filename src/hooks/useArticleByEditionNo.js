@@ -6,6 +6,8 @@ import { loadTranslation } from "../lib/articleTranslationApi";
 export function useArticleByEditionNo({ db, editionNo, editor }) {
   const [loading, setLoading] = useState(true);
   const [article, setArticle] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -13,6 +15,7 @@ export function useArticleByEditionNo({ db, editionNo, editor }) {
       if (!editor || editor.isDestroyed) return;
 
       setLoading(true);
+      setFailed(false);
       setArticle(null);
 
       try {
@@ -26,6 +29,8 @@ export function useArticleByEditionNo({ db, editionNo, editor }) {
         const snap = await getDocs(q);
         if (!active || editor.isDestroyed) return;
         if (snap.empty) {
+          // Offline, Firestore answers from an empty cache instead of failing.
+          setFailed(snap.metadata.fromCache);
           setArticle(null);
           editor.commands.setContent("");
           return;
@@ -54,7 +59,10 @@ export function useArticleByEditionNo({ db, editionNo, editor }) {
         editor.commands.setContent(localized.contentHTML || "");
       } catch (e) {
         console.error("Fetch Error:", e);
-        if (active) setArticle(null);
+        if (active) {
+          setArticle(null);
+          setFailed(true);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -64,7 +72,7 @@ export function useArticleByEditionNo({ db, editionNo, editor }) {
     return () => {
       active = false;
     };
-  }, [db, editionNo, editor]);
+  }, [db, editionNo, editor, attempt]);
 
-  return { loading, article };
+  return { loading, article, failed, retry: () => setAttempt((n) => n + 1) };
 }

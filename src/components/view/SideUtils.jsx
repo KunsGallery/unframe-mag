@@ -1,5 +1,6 @@
 import React from "react";
 import { Bookmark, Heart, Share2, ArrowUp } from "lucide-react";
+import { t } from "../../i18n/index.js";
 
 export default function SideUtils({
   progress = 0,
@@ -26,7 +27,7 @@ export default function SideUtils({
             ? "bg-[#004aad] text-white shadow-blue-500/50"
             : "bg-white/40 text-zinc-400 hover:text-black"
         } ${onToggleSave ? "" : "opacity-50 cursor-not-allowed"}`}
-        title="Save"
+        title={t("저장")} aria-label={t("저장")} aria-pressed={saved}
       >
         <Bookmark size={20} fill={saved ? "currentColor" : "none"} />
       </button>
@@ -37,7 +38,7 @@ export default function SideUtils({
         className={`w-12 h-12 rounded-full bg-white/40 backdrop-blur-xl border border-white/20 shadow-xl flex items-center justify-center transition-all ${
           liked ? "text-red-500" : "text-zinc-400 hover:text-red-500"
         } ${onToggleLike ? "" : "opacity-50 cursor-not-allowed"}`}
-        title="Like"
+        title={t("좋아요")} aria-label={t("좋아요")} aria-pressed={liked}
       >
         <Heart size={20} fill={liked ? "currentColor" : "none"} />
       </button>
@@ -47,7 +48,7 @@ export default function SideUtils({
         className={`w-12 h-12 rounded-full bg-white/40 backdrop-blur-xl border border-white/20 shadow-xl flex items-center justify-center text-zinc-400 hover:text-black transition-all ${
           onShare ? "" : "opacity-50 cursor-not-allowed"
         }`}
-        title="Share"
+        title={t("공유하기")} aria-label={t("공유하기")}
         onClick={() => onShare?.()}
       >
         <Share2 size={20} />
@@ -73,7 +74,7 @@ export default function SideUtils({
         type="button"
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         className="text-zinc-300 hover:text-[#004aad] transition-all"
-        title="Back to top"
+        title={t("맨 위로")} aria-label={t("맨 위로")}
       >
         <ArrowUp size={20} />
       </button>
