@@ -406,4 +406,7 @@ export const EN = {
   "기록을 지우는 중이에요. 창을 닫지 말아 주세요.": "Deleting your records. Please keep this window open.",
   "취소": "Cancel",
   "Google로 확인하고 탈퇴": "Confirm with Google and delete",
+  "이용약관": "Terms of Service",
+  "개인정보처리방침": "Privacy Policy",
+  "이 문서는 한국어로만 제공합니다.": "This document is available in Korean only.",
 };

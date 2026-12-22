@@ -1,0 +1,32 @@
+.uf-legal {
+  width: min(100% - 48px, 820px);
+  margin: 0 auto;
+  padding: clamp(28px, 7vw, 82px) 0 40px;
+  line-height: 1.75;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.uf-legal h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); font-weight: 750; line-height: 1.25; margin-bottom: 28px; }
+.uf-legal h2 { font-size: 1.15rem; font-weight: 750; margin: 44px 0 10px; }
+.uf-legal article p { margin-block: 12px; }
+.uf-legal a { text-decoration: underline; text-underline-offset: 4px; }
+.uf-legal a:hover { text-decoration-thickness: 2px; }
+.uf-legal ul, .uf-legal ol { margin-block: 12px; padding-left: 1.5em; }
+.uf-legal ul { list-style: disc; }
+.uf-legal ol { list-style: decimal; }
+.uf-legal li { margin-block: 6px; }
+.uf-legal table { width: 100%; margin-block: 18px; border-collapse: collapse; font-size: .92rem; line-height: 1.6; }
+.uf-legal th, .uf-legal td { padding: 10px 14px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.uf-legal th { font-weight: 700; border-bottom-color: currentColor; }
+.uf-legal-note { margin-bottom: 20px; }
+.uf-legal-other { margin-top: 48px; }
+.uf-legal-other a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 860px) {
+  .uf-legal { width: calc(100% - 40px); }
+  .uf-legal table, .uf-legal tbody, .uf-legal tr { display: block; }
+  .uf-legal thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .uf-legal tr { padding-block: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  .uf-legal td { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: 12px; padding: 3px 0; border: 0; }
+  .uf-legal td::before { content: attr(data-label); font-weight: 700; }
+}

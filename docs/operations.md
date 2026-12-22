@@ -230,3 +230,10 @@ Netlify 함수 `client-error` 로그에서 `[uf:client-error]`를 찾으면
 - **담당자가 할 일:** `FIREBASE_CLI_AUTH_MODULE=<firebase-tools>/lib/auth.js node scripts/account-deletions.mjs`로 지울 사진 주소를 확인하고
   Cloudinary에서 파일을 지웁니다. 하루가 지난 뒤 `clear photos-removed`를 붙여 실행하면 남은 표시까지 지웁니다.
 - 새 규칙은 이전 사이트와도 맞으므로 사이트 배포 전후 언제든 올릴 수 있습니다. 규칙을 올리기 전에는 탈퇴를 시작할 수 없고, 지워지는 기록도 없습니다.
+
+## 개인정보처리방침과 이용약관 (2026-12)
+
+- 주소는 `/privacy`, `/terms`이고 본문은 `src/data/legal.json` 한 곳에 있습니다. 하단 Legal 메뉴에 항상 표시됩니다.
+- 내용을 바꾸면 시행일도 함께 바꾸고, 시행 7일 전부터 서비스에 알립니다. 약관이 이용자에게 불리하게 바뀌면 30일 전부터 알립니다.
+- 수집 항목, 외부 서비스, 보관 기간이 바뀌는 기능을 넣을 때는 처리방침도 함께 고칩니다.
+- 관리 화면에 있던 Privacy URL, Terms URL 입력란은 없앴습니다.

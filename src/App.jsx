@@ -30,6 +30,7 @@ const HomePage = lazy(() => import("./Pages/HomePage"));
 const ExhibitionEdition = lazy(() => import("./Pages/ExhibitionEdition"));
 import NotFound from "./components/NotFound";
 const AboutPage = lazy(() => import("./Pages/AboutPage"));
+const LegalPage = lazy(() => import("./Pages/LegalPage"));
 const EditorPage = lazy(() => import("./Pages/EditorPage"));
 const MyPage = lazy(() => import("./Pages/MyPage"));
 const ViewPage = lazy(() => import("./Pages/ViewPage"));
@@ -47,8 +48,6 @@ import { useTheme } from "./hooks/useTheme";
 import ThemeToggle from "./components/common/ThemeToggle";
 import LanguageToggle from "./components/common/LanguageToggle";
 import { t, useLang } from "./i18n/index.js";
-import { useNetworkConfig } from "./hooks/useNetworkConfig";
-import { getSiteLinks } from "./lib/siteLinks";
 import { reportClientError } from "./lib/runtimeDiagnostics";
 import { syncUserContact } from "./lib/userContact";
 import { deletionStarted } from "./lib/accountDeletion.js";
@@ -224,10 +223,7 @@ const Navbar = ({ toggleTheme, isDarkMode, user, role, onLogin, onLogout }) => {
   );
 };
 
-const GlobalFooter = () => {
-  const { config } = useNetworkConfig();
-  const links = getSiteLinks(config);
-  return (
+const GlobalFooter = () => (
   <footer className="bg-white dark:bg-zinc-950 mt-16 px-6 py-14 md:py-20 relative transition-colors border-t border-zinc-200 dark:border-zinc-800 text-sm leading-relaxed text-[var(--uf-muted)]">
     <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-16">
       <div>
@@ -243,25 +239,20 @@ const GlobalFooter = () => {
         <p>Mail Order: 2026-서울종로-0250</p>
       </div>
 
-      {(links.terms || links.privacy) && <div>
+      <div>
         <p className="mb-3 font-bold text-[var(--uf-ink-blue)]">Legal</p>
         <div className="flex flex-col items-start">
-          {links.terms && <a href={links.terms} className="inline-flex items-center min-h-11 md:min-h-8 hover:underline underline-offset-4" target="_blank" rel="noopener noreferrer">
-            Terms of Service
-          </a>}
-          {links.privacy && <a href={links.privacy} className="inline-flex items-center min-h-11 md:min-h-8 hover:underline underline-offset-4" target="_blank" rel="noopener noreferrer">
-            Privacy Policy
-          </a>}
+          <Link to="/terms" className="inline-flex items-center min-h-11 md:min-h-8 hover:underline underline-offset-4">{t("이용약관")}</Link>
+          <Link to="/privacy" className="inline-flex items-center min-h-11 md:min-h-8 font-bold hover:underline underline-offset-4">{t("개인정보처리방침")}</Link>
         </div>
-      </div>}
+      </div>
     </div>
 
     <p className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800 text-xs">
       © UNFRAME MAG · Breaking frames, Building resonance.
     </p>
   </footer>
-  );
-};
+);
 
 // ----------------------------------------------------------------------------
 // Router Helpers
@@ -572,6 +563,8 @@ function AppShell() {
                 path="/about"
                 element={<AboutPage isDarkMode={isDarkMode} user={user} />}
               />
+              <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+              <Route path="/terms" element={<LegalPage doc="terms" />} />
               <Route
                 path="/mylibrary"
                 element={

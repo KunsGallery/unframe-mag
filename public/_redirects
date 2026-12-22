@@ -6,6 +6,8 @@
 /edit/* /index.html 200
 /exhibition/* /index.html 200
 /mylibrary /index.html 200
+/privacy /index.html 200
+/terms /index.html 200
 /translate/* /index.html 200
 /write /index.html 200
 /* /index.html 404
