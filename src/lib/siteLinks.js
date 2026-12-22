@@ -5,8 +5,6 @@ export const SITE_LINK_FIELDS = [
   { key: "gallery", label: "Gallery Program", network: true },
   { key: "music", label: "Music Platform", network: true },
   { key: "newsletterUrl", label: "Newsletter signup URL" },
-  { key: "privacyUrl", label: "Privacy URL" },
-  { key: "termsUrl", label: "Terms URL" },
 ];
 
 // Empty means unconfigured; invalid supplied values must never become anchors.
@@ -39,18 +37,6 @@ export function normalizeNetworkConfig(value) {
     ...data,
     links: Object.fromEntries(NETWORK_LINK_KEYS.map((key) => [key, safeSiteUrl(data.links?.[key])])),
     newsletterUrl: safeSiteUrl(data.newsletterUrl),
-    privacyUrl: safeSiteUrl(data.privacyUrl),
-    termsUrl: safeSiteUrl(data.termsUrl),
     featuredEditionNos: Array.isArray(data.featuredEditionNos) ? data.featuredEditionNos.map(String) : [],
-  };
-}
-
-export function getSiteLinks(config) {
-  const normalized = normalizeNetworkConfig(config);
-  return {
-    ...normalized.links,
-    newsletter: normalized.newsletterUrl,
-    privacy: normalized.privacyUrl,
-    terms: normalized.termsUrl,
   };
 }

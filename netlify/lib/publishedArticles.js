@@ -187,6 +187,8 @@ export function sitemapXml(articles, now = new Date()) {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     entry(`${SITE_URL}/`, now.toISOString()),
     entry(`${SITE_URL}/about`),
+    entry(`${SITE_URL}/privacy`),
+    entry(`${SITE_URL}/terms`),
     ...articles.filter((article) => article.editionNo).map((article) => entry(articleUrl(article.editionNo), article.updatedAt)),
     ...groupExhibitions(articles).map((item) => entry(SITE_URL + exhibitionPath(item.slug), item.articles.map((article) => article.updatedAt || "").sort().at(-1))),
     "</urlset>",

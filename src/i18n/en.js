@@ -406,4 +406,10 @@ export const EN = {
   "기록을 지우는 중이에요. 창을 닫지 말아 주세요.": "Deleting your records. Please keep this window open.",
   "취소": "Cancel",
   "Google로 확인하고 탈퇴": "Confirm with Google and delete",
+  "이용약관": "Terms of Service",
+  "개인정보처리방침": "Privacy Policy",
+  "이 문서는 한국어로만 제공합니다.": "This document is available in Korean only.",
+  "처음 로그인하면 회원으로 가입돼요. 만 14세 이상만 가입할 수 있어요.": "Your first login creates an account. You must be at least 14 years old to join.",
+  "계속하면 이용약관에 동의하게 돼요. 개인정보처리방침도 확인해 주세요.": "By continuing, you agree to the Terms of Service. Please also read the Privacy Policy.",
+  "Google로 계속": "Continue with Google",
 };

@@ -30,7 +30,8 @@ test('articles without a cover fall back to the site icon and a small card', () 
 test('sitemap lists published editions with their last update', () => {
   const xml = sitemapXml([{ editionNo: '007', updatedAt: '2026-10-20T01:02:03Z' }, { editionNo: null }], new Date('2026-10-25T00:00:00Z'));
   assert.match(xml, /<loc>https:\/\/magazine\.unframe\.kr\/article\/007<\/loc><lastmod>2026-10-20<\/lastmod>/);
-  assert.equal((xml.match(/<url>/g) || []).length, 3);
+  assert.equal((xml.match(/<url>/g) || []).length, 5);
+  for (const page of ['privacy', 'terms']) assert.ok(xml.includes(`<loc>https://magazine.unframe.kr/${page}</loc>`));
 });
 
 test('article pages carry schema.org data that cannot break out of its script tag', () => {
