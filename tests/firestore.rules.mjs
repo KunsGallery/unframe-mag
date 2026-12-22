@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, setDoc, updateDoc, deleteDoc, deleteField, getDoc, increment, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, deleteField, getDoc, increment, serverTimestamp, writeBatch } from "firebase/firestore";
 import { runPublicationTransaction } from "../src/lib/publicationTransaction.js";
 
 let environment;
@@ -129,7 +129,9 @@ test("progress fields move in small, consistent steps", async () => {
   await assertFails(updateDoc(ref, { commentCount: 100, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(ref, { xp: 6, level: 50, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(ref, { xp: 6, tier: "DIAMOND", updatedAt: serverTimestamp() }));
-  await assertSucceeds(updateDoc(ref, { xp: 6, level: 1, tier: "ROOKIE", tierLabel: "Rookie", tierColor: "#9CA3AF", commentCount: 1, lastVisitDate: "20261025", streakCount: 1, visitDayCount: 1, updatedAt: serverTimestamp() }));
+  await assertSucceeds(updateDoc(ref, { xp: 6, level: 1, tier: "ROOKIE", tierLabel: "Rookie", tierColor: "#9CA3AF", commentCount: 1 }));
+  await assertFails(updateDoc(ref, { lastVisitDate: "20261025" }));
+  await assertFails(updateDoc(ref, { visitDayCount: 1 }));
   await assertFails(setDoc(doc(db, "users", "reader", "achievements", "comments_100"), { achievementId: "comments_100" }));
   await assertSucceeds(setDoc(doc(db, "users", "reader", "achievements", "ach_first_comment"), { achievementId: "ach_first_comment" }));
 });
@@ -209,10 +211,66 @@ test("poll votes and daily stats accept only their own fields", async () => {
   await assertFails(setDoc(doc(db, "polls", "p1", "votes", "reader"), { optionId: "a", uid: "reader", xp: 999, createdAt: serverTimestamp() }));
   await assertFails(setDoc(doc(db, "polls", "p1", "votes", "reader"), { optionId: "x".repeat(65), uid: "reader", createdAt: serverTimestamp() }));
   await assertFails(setDoc(doc(db, "polls", "p1", "votes", "reader"), { optionId: "a", uid: "editor", createdAt: serverTimestamp() }));
-  await assertSucceeds(setDoc(doc(db, "polls", "p1", "votes", "reader"), { optionId: "a", uid: "reader", createdAt: serverTimestamp() }));
   const day = doc(db, "users", "reader", "daily", "20261025");
   await assertFails(setDoc(day, { views: increment(1), note: "extra" }, { merge: true }));
   await assertSucceeds(setDoc(day, { views: increment(1), updatedAt: serverTimestamp(), bucket: "evening", weekend: true }, { merge: true }));
+});
+
+test("visit records are readable only by their owner and admins", async () => {
+  await environment.withSecurityRulesDisabled(async (context) => setDoc(doc(context.firestore(), "users", "visitor"), { role: "user", nickname: "Visitor", nicknameChanged: false, xp: 0, visitDayCount: 6 }));
+  const db = user("visitor");
+  const ref = doc(db, "users", "visitor", "private", "activity");
+  const visit = { lastVisitDate: "20261222", streakCount: 1, visitDayCount: 7, lastActiveAt: serverTimestamp(), streakUpdatedAt: serverTimestamp() };
+  const badge = doc(db, "users", "visitor", "achievements", "visit_7");
+  await assertFails(setDoc(badge, { achievementId: "visit_7" }));
+  await assertFails(setDoc(ref, { ...visit, visitDayCount: 8 }));
+  await assertFails(setDoc(ref, { ...visit, streakCount: 30 }));
+  await assertFails(setDoc(ref, { ...visit, note: "extra" }));
+  await assertFails(setDoc(doc(user("reader"), "users", "visitor", "private", "activity"), visit));
+  // The first private record continues the count kept on the old public profile.
+  const batch = writeBatch(db);
+  batch.set(ref, visit);
+  batch.set(badge, { achievementId: "visit_7" });
+  await assertSucceeds(batch.commit());
+  await assertFails(updateDoc(ref, { visitDayCount: 9 }));
+  await assertSucceeds(updateDoc(ref, { lastVisitDate: "20261223", streakCount: 2, visitDayCount: 8, lastActiveAt: serverTimestamp() }));
+  await assertSucceeds(getDoc(ref));
+  await assertSucceeds(getDoc(doc(user("admin", "gallerykuns@gmail.com"), "users", "visitor", "private", "activity")));
+  await assertFails(getDoc(doc(user("reader"), "users", "visitor", "private", "activity")));
+  await assertFails(getDoc(doc(environment.unauthenticatedContext().firestore(), "users", "visitor", "private", "activity")));
+  await assertFails(setDoc(doc(user("newcomer"), "users", "newcomer"), { nickname: "New", nicknameChanged: false, role: "user", visitDayCount: 29 }));
+});
+
+test("a vote stays private while its option total is public", async () => {
+  const castVote = (uid, optionId, counted = optionId, amount = 1) => {
+    const db = user(uid);
+    const batch = writeBatch(db);
+    batch.set(doc(db, "polls", "p2", "votes", uid), { optionId, uid, createdAt: serverTimestamp() });
+    batch.set(doc(db, "polls", "p2"), { counts: { [counted]: increment(amount) } }, { merge: true });
+    return batch.commit();
+  };
+  const db = user("reader");
+  await assertFails(setDoc(doc(db, "polls", "p2", "votes", "reader"), { optionId: "a", uid: "reader", createdAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(db, "polls", "p2"), { counts: { a: 1 } }));
+  await assertFails(castVote("reader", "a", "b"));
+  await assertFails(castVote("reader", "a", "a", 5));
+  await assertSucceeds(castVote("reader", "a"));
+  await assertFails(castVote("reader", "a"));
+  await assertFails(updateDoc(doc(db, "polls", "p2"), { "counts.a": increment(1) }));
+  await assertSucceeds(castVote("editor", "b"));
+  await assertSucceeds(castVote("visitor", "a"));
+
+  const anonymous = environment.unauthenticatedContext().firestore();
+  assert.deepEqual((await getDoc(doc(anonymous, "polls", "p2"))).data().counts, { a: 2, b: 1 });
+  await assertSucceeds(getDoc(doc(db, "polls", "p2", "votes", "reader")));
+  await assertFails(getDoc(doc(db, "polls", "p2", "votes", "editor")));
+  await assertFails(getDocs(collection(db, "polls", "p2", "votes")));
+  await assertFails(getDocs(collection(anonymous, "polls", "p2", "votes")));
+
+  const admin = user("admin", "gallerykuns@gmail.com");
+  await assertSucceeds(setDoc(doc(admin, "polls", "p2"), { closed: true, updatedAt: serverTimestamp() }, { merge: true }));
+  await assertFails(castVote("late", "a"));
+  assert.deepEqual((await getDoc(doc(anonymous, "polls", "p2"))).data().counts, { a: 2, b: 1 });
 });
 
 test("instagram carousels and AI usage are admin-only", async () => {

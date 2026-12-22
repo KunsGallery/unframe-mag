@@ -290,16 +290,32 @@ service cloud.firestore {
     match /polls/{pollId} {
       allow read: if true;
 
+      // Readers see only option totals. A total moves by one, together with the voter's own new vote.
+      function countsBefore() {
+        return exists(/databases/$(database)/documents/polls/$(pollId))
+          ? get(/databases/$(database)/documents/polls/$(pollId)).data.get('counts', {}) : {};
+      }
+      function countsOwnVote() {
+        let vote = /databases/$(database)/documents/polls/$(pollId)/votes/$(request.auth.uid);
+        let option = getAfter(vote).data.optionId;
+        let after = request.resource.data.counts;
+        return signedIn() && !exists(vote)
+          && after.diff(countsBefore()).affectedKeys().hasOnly([option])
+          && after[option] == countsBefore().get(option, 0) + 1;
+      }
+
       allow create, update: if isAdmin()
         && (
           !("closed" in request.resource.data)
           || request.resource.data.closed is bool
         );
+      allow create: if request.resource.data.keys().hasOnly(['counts']) && countsOwnVote();
+      allow update: if onlyChanges(['counts']) && countsOwnVote();
 
       allow delete: if false;
 
       match /votes/{uid} {
-        allow read: if true;
+        allow get: if signedIn() && request.auth.uid == uid;
 
         allow create: if signedIn()
           && request.auth.uid == uid
@@ -309,9 +325,11 @@ service cloud.firestore {
           && request.resource.data.optionId is string
           && request.resource.data.optionId.size() > 0
           && request.resource.data.optionId.size() <= 64
+          && getAfter(/databases/$(database)/documents/polls/$(pollId)).data.counts[request.resource.data.optionId]
+            == countsBefore().get(request.resource.data.optionId, 0) + 1
           && (
             !exists(/databases/$(database)/documents/polls/$(pollId))
-            || get(/databases/$(database)/documents/polls/$(pollId)).data.closed != true
+            || get(/databases/$(database)/documents/polls/$(pollId)).data.get('closed', false) != true
           );
 
         allow update, delete: if false;
@@ -351,20 +369,16 @@ service cloud.firestore {
       let after = request.resource.data;
       let changed = after.diff(resource.data).affectedKeys();
       return onlyChanges([
-          "lastActiveAt", "lastVisitDate", "streakCount", "streakUpdatedAt",
           "xp", "level", "tier", "tierLabel", "tierColor",
-          "saveUniqueCount", "visitDayCount", "commentCount", "shareCount", "updatedAt"
+          "saveUniqueCount", "commentCount", "shareCount", "updatedAt"
         ])
         // The largest single award in src/data/xpRules.js is 6.
         && stepsBy('xp', 6)
         && stepsBy('saveUniqueCount', 1)
-        && stepsBy('visitDayCount', 1)
         && stepsBy('commentCount', 1)
         && stepsBy('shareCount', 1)
-        && (!('streakCount' in after) || after.streakCount == 1 || stepsBy('streakCount', 1))
         && (!changed.hasAny(['level']) || after.level == math.floor(after.get('xp', 0) / 100) + 1)
-        && (!changed.hasAny(['tier']) || after.tier == tierFor(after.get('xp', 0)))
-        && (!changed.hasAny(['lastVisitDate']) || (after.lastVisitDate is string && after.lastVisitDate.matches('^[0-9]{8}$')));
+        && (!changed.hasAny(['tier']) || after.tier == tierFor(after.get('xp', 0)));
     }
 
     // Emails stay off public profiles, except staff whose email is already public as article author.
@@ -385,7 +399,7 @@ service cloud.firestore {
 
       allow create: if signedIn()
         && request.auth.uid == uid
-        && !('email' in request.resource.data)
+        && !request.resource.data.keys().hasAny(['email', 'lastActiveAt', 'lastVisitDate', 'streakCount', 'streakUpdatedAt', 'visitDayCount'])
         && request.resource.data.nickname is string
         && request.resource.data.nickname.size() > 0
         && request.resource.data.nickname.size() <= 20
@@ -434,6 +448,22 @@ service cloud.firestore {
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.updatedAt == request.time;
         allow delete: if isAdmin();
+      }
+
+      // Visit days and streaks: private to the reader and admins (read rule above).
+      match /private/activity {
+        function validVisit() {
+          let after = request.resource.data;
+          // The first record continues the counts once kept on the public profile.
+          let before = resource != null ? resource.data : get(/databases/$(database)/documents/users/$(uid)).data;
+          let days = before.get('visitDayCount', 0);
+          let streak = before.get('streakCount', 0);
+          return after.keys().hasOnly(['lastActiveAt', 'lastVisitDate', 'streakCount', 'streakUpdatedAt', 'visitDayCount'])
+            && after.lastVisitDate is string && after.lastVisitDate.matches('^[0-9]{8}$')
+            && after.visitDayCount is int && after.visitDayCount >= days && after.visitDayCount <= days + 1
+            && after.streakCount is int && (after.streakCount == 1 || after.streakCount == streak || after.streakCount == streak + 1);
+        }
+        allow create, update: if signedIn() && request.auth.uid == uid && validVisit();
       }
 
       allow delete: if false;
@@ -525,12 +555,17 @@ service cloud.firestore {
           let thresholds = {
             "save_10": ["saveUniqueCount", 10], "save_50": ["saveUniqueCount", 50], "save_100": ["saveUniqueCount", 100],
             "comments_10": ["commentCount", 10], "comments_30": ["commentCount", 30], "comments_100": ["commentCount", 100],
-            "shares_5": ["shareCount", 5], "shares_20": ["shareCount", 20],
-            "visit_7": ["visitDayCount", 7], "visit_30": ["visitDayCount", 30]
+            "shares_5": ["shareCount", 5], "shares_20": ["shareCount", 20]
           };
           let progress = getAfter(/databases/$(database)/documents/users/$(uid)).data;
           return id in thresholds && progress.get(thresholds[id][0], 0) >= thresholds[id][1];
         }
+        function visitsEarned(id) {
+          let thresholds = { "visit_7": 7, "visit_30": 30 };
+          return id in thresholds
+            && getAfter(/databases/$(database)/documents/users/$(uid)/private/activity).data.visitDayCount >= thresholds[id];
+        }
+
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
 
         allow create: if
@@ -542,6 +577,7 @@ service cloud.firestore {
             && (
               achId in ["ach_first_comment", "ach_first_share", "ach_first_visit", "ach_poll_vote"]
               || achievementEarned(achId)
+              || visitsEarned(achId)
             )
           );
 

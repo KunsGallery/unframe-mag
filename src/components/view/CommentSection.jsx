@@ -220,7 +220,8 @@ export default function CommentSection({ article, onLogin }) {
       setText("");
 
       // ✅ NEW: 트래킹(댓글)
-      await trackEvent("comment", { editionNo });
+      // The comment is already posted; a failed activity record must not look like a failed comment.
+      trackEvent("comment", { editionNo }).catch((error) => console.warn("[CommentSection] activity:", error));
     } catch (e) {
       console.error(e);
       setError(t("댓글 등록에 실패했어요."));

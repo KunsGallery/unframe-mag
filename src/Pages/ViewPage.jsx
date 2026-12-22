@@ -399,7 +399,6 @@ export default function ViewPage({ isDarkMode, onToast, onLogin }) {
             userRef,
             {
               saveUniqueCount: nextUnique,
-              updatedAt: serverTimestamp(),
             },
             { merge: true }
           );

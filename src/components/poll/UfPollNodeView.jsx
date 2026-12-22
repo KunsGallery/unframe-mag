@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
-import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, increment, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { db } from "../../firebase/config";
 import { usePollResults } from "../../hooks/usePollResults";
@@ -55,17 +55,22 @@ export default function UfPollNodeView(props) {
     if (isClosed) return setVoteError(t("투표가 마감되었어요."));
 
     try {
-      await setDoc(doc(db, "polls", String(pollKey), "votes", user.uid), {
+      // The vote itself is private; only the option total is public.
+      const pollRef = doc(db, "polls", String(pollKey));
+      const batch = writeBatch(db);
+      batch.set(doc(pollRef, "votes", user.uid), {
         optionId: String(optionId),
         uid: user.uid,
         createdAt: serverTimestamp(),
       });
+      batch.set(pollRef, { counts: { [String(optionId)]: increment(1) } }, { merge: true });
+      await batch.commit();
 
-      await trackEventOnce(
+      trackEventOnce(
         "vote",
         `vote_${String(pollKey)}`,
         { pollKey: String(pollKey), optionId: String(optionId) }
-      );
+      ).catch((error) => console.warn("[UfPoll] activity:", error));
     } catch (e) {
       console.error(e);
       setVoteError(t("투표 저장에 실패했어요. (이미 투표했거나 권한/마감 상태)"));
