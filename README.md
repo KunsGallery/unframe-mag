@@ -35,7 +35,8 @@ firebase emulators:exec --only firestore --project demo-unframe-mag "FIRESTORE_E
 - `src/tiptap`, `src/styles/blocks.css`: 편집 블록과 공통 표시 스타일.
 - `firestore.rules`, `firestore.indexes.json`: 운영 권한·인덱스의 관리 원본.
 - `netlify/functions/client-error.mjs`: 개인정보·본문·토큰을 제외한 오류 분류 로그.
-- `ops/rollup`: 기존 인기 글 통계 집계 서버. 프런트 배포와 별도로 운영합니다.
+- `netlify/lib/popularity.js`: 홈의 주간·월간 순위. `popularity-snapshot`이 하루 한 번 누적 수를 기록하고 `/api/popular`가 차이를 계산합니다.
+- `ops/rollup`: 2026-05-31 이후 갱신이 멈춘 옛 집계 서버. 위 방식으로 대체되어 더 이상 쓰지 않습니다.
 
 ## 직원 작업
 

@@ -62,6 +62,15 @@ export async function listRecentArticles({ count = 30, timeoutMs = 8000 } = {}) 
   }, timeoutMs);
 }
 
+// Lifetime totals for the rankings; createdAt is the publication time.
+export async function listArticleCounts({ timeoutMs = 8000 } = {}) {
+  return runQuery({
+    from: [{ collectionId: "articles" }],
+    select: { fields: ["editionNo", "views", "likes", "createdAt"].map((fieldPath) => ({ fieldPath })) },
+    where: equals("status", "published"),
+  }, timeoutMs);
+}
+
 // A field mask keeps article bodies and contact fields off the archive wire.
 export async function listArticleIndex({ timeoutMs = 6500 } = {}) {
   const [articles, summaries] = await Promise.all([

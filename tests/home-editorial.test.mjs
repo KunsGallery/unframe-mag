@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   buildHomeSelection,
   filterHomeArchive,
-  positiveRankingItems,
 } from "../src/lib/homeEditorial.js";
 
 const articles = [
@@ -12,19 +11,16 @@ const articles = [
     title: "실패와 창작",
     category: "ESSAY",
     author: "Editor P",
-    views7d: 0,
   },
   {
     editionNo: "005",
     title: "서로를 통과하며",
     category: "REVIEW",
-    views7d: 3,
   },
   {
     editionNo: "003",
     title: "이미지를 바라보는 방법",
     category: "REVIEW",
-    views7d: -1,
   },
 ];
 test("home selection respects configuration without duplicated or fictional stories", () => {
@@ -56,13 +52,6 @@ test("archive search combines category with normalized title and author matching
   assert.equal(filterHomeArchive(articles, "All", " editor p ").length, 1);
   assert.equal(filterHomeArchive(articles, "All", "").length, 3);
 });
-test("zero, negative or missing counts never become popularity rankings", () => {
-  assert.deepEqual(
-    positiveRankingItems(articles, "views7d").map((item) => item.editionNo),
-    ["005"],
-  );
-  assert.deepEqual(positiveRankingItems(articles, "likes30d"), []);
-});
 
 test("archive search matches canonically equivalent Korean and full-width text", () => {
   assert.equal(
@@ -70,15 +59,6 @@ test("archive search matches canonically equivalent Korean and full-width text",
     1,
   );
   assert.equal(filterHomeArchive(articles, "All", "Ｅｄｉｔｏｒ Ｐ").length, 1);
-});
-
-test("invalid ranking values are not displayed as reader activity", () => {
-  const rows = [
-    { views7d: Infinity },
-    { views7d: "not-a-number" },
-    { views7d: "4" },
-  ];
-  assert.deepEqual(positiveRankingItems(rows, "views7d"), [rows[2]]);
 });
 
 test("archive search handles Korean spacing, initial consonants, editions and several words", () => {
