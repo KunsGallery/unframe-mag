@@ -3,6 +3,7 @@
 // pass the same Firestore rules as a signed-out reader.
 import { getOptimizedImageUrl } from "../../src/lib/imageUrl.js";
 import { shareDescription, shareTitle } from "../../src/lib/shareMeta.js";
+import { exhibitionPath, groupExhibitions } from "../../src/lib/exhibitionEditions.js";
 import { ARTICLE_INDEX_FIELDS, cardProjection } from "../../src/lib/publicIndex.js";
 
 const PROJECT = "uarchive-8e437";
@@ -46,7 +47,8 @@ export async function findPublishedArticle(editionNo, { timeoutMs = 2500 } = {})
 export async function listPublishedArticles({ timeoutMs = 8000 } = {}) {
   return runQuery({
     from: [{ collectionId: "articles" }],
-    select: { fields: [{ fieldPath: "editionNo" }, { fieldPath: "updatedAt" }] },
+    // The exhibition fields place each article in its exhibition page.
+    select: { fields: ["editionNo", "updatedAt", "sortIndex", "subtitle", "exhibitionTitle", "exhibitionArtist", "cover", "coverMedium"].map((fieldPath) => ({ fieldPath })) },
     where: equals("status", "published"),
     limit: 1000,
   }, timeoutMs);
@@ -117,16 +119,12 @@ export function articleJsonLd(article, image) {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-export function articleMetaTags(article) {
-  const title = shareTitle(article);
-  const description = describe(article);
-  const cover = article.coverMedium || article.cover;
+function metaTags({ title, description, cover, url, type, jsonLd }) {
   const image = cover ? getOptimizedImageUrl(cover, { width: 1200, format: "jpg" }) : `${SITE_URL}/icons/icon-512.png`;
-  const url = articleUrl(article.editionNo);
   const tags = [
     ["name", "description", description],
     ["property", "og:site_name", SITE_NAME],
-    ["property", "og:type", "article"],
+    ["property", "og:type", type],
     ["property", "og:title", title],
     ["property", "og:description", description],
     ["property", "og:url", url],
@@ -137,16 +135,48 @@ export function articleMetaTags(article) {
     `<title>${escapeHtml(title)}</title>`,
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
     ...tags.map(([attribute, key, value]) => `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`),
-    `<script type="application/ld+json">${articleJsonLd(article, image)}</script>`,
+    ...(jsonLd ? [`<script type="application/ld+json">${jsonLd(image)}</script>`] : []),
   ].join("\n    ");
 }
 
-// Replace the site-wide defaults (marked data-uf-og in index.html) with article tags.
-export function injectArticleMeta(html, article) {
+// Replace the site-wide defaults (marked data-uf-og in index.html) with the page's own tags.
+function injectMeta(html, tags) {
   const withoutDefaults = html
     .replace(/<title>[\s\S]*?<\/title>\s*/i, "")
     .replace(/<meta[^>]*\bdata-uf-og\b[^>]*>\s*/gi, "");
-  return withoutDefaults.replace(/<\/head>/i, `  ${articleMetaTags(article)}\n  </head>`);
+  return withoutDefaults.replace(/<\/head>/i, () => `  ${tags}\n  </head>`);
+}
+
+export function articleMetaTags(article) {
+  return metaTags({
+    title: shareTitle(article),
+    description: describe(article),
+    cover: article.coverMedium || article.cover,
+    url: articleUrl(article.editionNo),
+    type: "article",
+    jsonLd: (image) => articleJsonLd(article, image),
+  });
+}
+
+export function injectArticleMeta(html, article) {
+  return injectMeta(html, articleMetaTags(article));
+}
+
+export function findExhibition(articles, slug) {
+  return groupExhibitions(articles).find((item) => item.slug === slug) || null;
+}
+
+export function injectExhibitionMeta(html, exhibition) {
+  const { title, slug, articles, artists } = exhibition;
+  const covered = articles.findLast((article) => article.coverMedium || article.cover);
+  const counts = `${artists.size ? `작가 ${artists.size}명 · ` : ""}글 ${articles.length}편`;
+  return injectMeta(html, metaTags({
+    title: shareTitle({ title }),
+    description: exhibition.description || `${title} 전시 기록. ${counts}을 모았습니다.`,
+    cover: covered && (covered.coverMedium || covered.cover),
+    url: SITE_URL + exhibitionPath(slug),
+    type: "website",
+  }));
 }
 
 export function sitemapXml(articles, now = new Date()) {
@@ -158,6 +188,7 @@ export function sitemapXml(articles, now = new Date()) {
     entry(`${SITE_URL}/`, now.toISOString()),
     entry(`${SITE_URL}/about`),
     ...articles.filter((article) => article.editionNo).map((article) => entry(articleUrl(article.editionNo), article.updatedAt)),
+    ...groupExhibitions(articles).map((item) => entry(SITE_URL + exhibitionPath(item.slug), item.articles.map((article) => article.updatedAt || "").sort().at(-1))),
     "</urlset>",
     "",
   ].join("\n");

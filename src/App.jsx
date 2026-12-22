@@ -227,41 +227,37 @@ const GlobalFooter = () => {
   const { config } = useNetworkConfig();
   const links = getSiteLinks(config);
   return (
-  <footer className="bg-white dark:bg-zinc-950 py-40 px-6 relative transition-colors border-t border-zinc-100 dark:border-zinc-900 font-black italic uppercase tracking-[0.4em] text-[11px]">
-    <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-24 text-center md:text-left pt-20">
-      <div className="space-y-6">
-        <p className="text-[#004aad] tracking-[1.2em]">/ CONTACT</p>
-        <div className="space-y-3 opacity-50 dark:text-white">
-          <p>{t("서울특별시 종로구 인사동4길 17, 108호")}</p>
-          <p>0502-1322-8906</p>
-        </div>
+  <footer className="bg-white dark:bg-zinc-950 mt-16 px-6 py-14 md:py-20 relative transition-colors border-t border-zinc-200 dark:border-zinc-800 text-sm leading-relaxed text-[var(--uf-muted)]">
+    <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-16">
+      <div>
+        <p className="mb-3 font-bold text-[var(--uf-ink-blue)]">Contact</p>
+        <p>{t("서울특별시 종로구 인사동4길 17, 108호")}</p>
+        <p><a href="tel:0502-1322-8906" className="inline-flex items-center min-h-11 md:min-h-0 hover:underline underline-offset-4">0502-1322-8906</a></p>
       </div>
 
-      <div className="space-y-6">
-        <p className="text-[#004aad] tracking-[1.2em]">/ INFO</p>
-        <div className="space-y-3 opacity-50 dark:text-white">
-          <p>Representative: Kim Jae Woo</p>
-          <p>Business No: 668-27-02010</p>
-          <p>Mail Order: 2026-서울종로-0250</p>
-        </div>
+      <div>
+        <p className="mb-3 font-bold text-[var(--uf-ink-blue)]">Info</p>
+        <p>Representative: Kim Jae Woo</p>
+        <p>Business No: 668-27-02010</p>
+        <p>Mail Order: 2026-서울종로-0250</p>
       </div>
 
-      {(links.terms || links.privacy) && <div className="space-y-6">
-        <p className="text-[#004aad] tracking-[1.2em]">/ LEGAL</p>
-        <div className="space-y-3 flex flex-col gap-2 opacity-50 dark:text-white">
-          {links.terms && <a href={links.terms} className="hover:text-[#004aad]" target="_blank" rel="noopener noreferrer">
+      {(links.terms || links.privacy) && <div>
+        <p className="mb-3 font-bold text-[var(--uf-ink-blue)]">Legal</p>
+        <div className="flex flex-col items-start">
+          {links.terms && <a href={links.terms} className="inline-flex items-center min-h-11 md:min-h-8 hover:underline underline-offset-4" target="_blank" rel="noopener noreferrer">
             Terms of Service
           </a>}
-          {links.privacy && <a href={links.privacy} className="hover:text-[#004aad]" target="_blank" rel="noopener noreferrer">
+          {links.privacy && <a href={links.privacy} className="inline-flex items-center min-h-11 md:min-h-8 hover:underline underline-offset-4" target="_blank" rel="noopener noreferrer">
             Privacy Policy
           </a>}
         </div>
       </div>}
     </div>
 
-    <div className="mt-40 text-center opacity-30 text-[9px] tracking-[1.2em] dark:text-white italic uppercase">
+    <p className="max-w-7xl mx-auto mt-10 pt-6 border-t border-zinc-200 dark:border-zinc-800 text-xs">
       © UNFRAME MAG · Breaking frames, Building resonance.
-    </div>
+    </p>
   </footer>
   );
 };

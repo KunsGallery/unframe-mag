@@ -72,6 +72,8 @@
   margin: 3rem 0;
   position: relative;
 }
+/* 100vw includes the scrollbar; clip (not hidden) keeps sticky blocks working. */
+.uf-page { overflow-x: clip; }
 .uf-parallax.is-full { width: 100vw; margin-left: calc(50% - 50vw); }
 .uf-parallax__wrapper {
   height: var(--uf-height, 64vh);
